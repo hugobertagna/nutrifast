@@ -1,8 +1,8 @@
 import { router, usePathname } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useCompare, type Picked } from '../lib/compare';
-import { colors, fonts, MAX_WIDTH, radius, space } from '../theme';
+import { colors, fonts, MAX_WIDTH, radius, space, WIDE } from '../theme';
 
 /** Toggle that adds a product to the comparison (or removes it). */
 export function CompareToggle({ product, label = false }: { product: Picked; label?: boolean }) {
@@ -34,10 +34,14 @@ export function CompareToggle({ product, label = false }: { product: Picked; lab
 export function CompareBar() {
   const { picked, clear } = useCompare();
   const pathname = usePathname();
+  const { width } = useWindowDimensions();
+  // Clear the tab bar: under the content on phones, beside the sidebar on wide screens.
+  const onTab = ['/', '/top', '/enseignes', '/a-propos'].includes(pathname);
+  const offset = !onTab ? { left: 0, bottom: 24 } : width >= WIDE ? { left: 180, bottom: 24 } : { left: 0, bottom: 74 };
   if (picked.length === 0 || pathname.startsWith('/comparer')) return null;
   const ready = picked.length === 2;
   return (
-    <View style={styles.barWrap} pointerEvents="box-none">
+    <View style={[styles.barWrap, offset]} pointerEvents="box-none">
       <View style={styles.bar}>
         <View style={{ flex: 1 }}>
           <Text style={styles.barTitle}>{ready ? 'Prêt à comparer' : 'Choisissez un 2e produit'}</Text>
@@ -87,9 +91,7 @@ const styles = StyleSheet.create({
   toggleText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
   barWrap: {
     position: 'absolute',
-    left: 0,
     right: 0,
-    bottom: 72,
     alignItems: 'center',
     paddingHorizontal: space.md,
   },
@@ -100,7 +102,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     backgroundColor: colors.ink,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
+    borderWidth: 3,
+    borderColor: colors.mustard,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     shadowColor: '#000',

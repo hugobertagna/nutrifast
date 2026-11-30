@@ -5,9 +5,9 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, V
 import type { Category, Item } from '../../src/api/client';
 import { useBrandItems, useBrands } from '../../src/api/hooks';
 import { ItemRow } from '../../src/components/ItemRow';
-import { Chip, ChipRow, Column, Message } from '../../src/components/ui';
+import { Chip, ChipRow, Column, Kcal, Message, ProductThumb, ScreenTitle } from '../../src/components/ui';
 import { type Menu, PROTEIN_MENU_MAX_KCAL, rankings, suggestMenus } from '../../src/lib/menus';
-import { CATEGORY_EMOJI, CATEGORY_LABEL, formatDate, formatValue } from '../../src/lib/nutrition';
+import { CATEGORY_LABEL, formatDate, formatValue } from '../../src/lib/nutrition';
 import { colors, fonts, radius, space } from '../../src/theme';
 
 type View_ = 'products' | 'best' | 'menus';
@@ -68,36 +68,34 @@ function Segments({
   );
 }
 
+/** A menu printed like a till receipt: one line per item, then the total. */
 function MenuCard({ menu, rank }: { menu: Menu; rank: number }) {
+  const title = `${menu.kind === 'light' ? 'Menu léger' : 'Menu protéiné'} n° ${rank}`;
   return (
-    <View style={styles.menu}>
-      <View style={styles.menuTop}>
-        <Text style={styles.menuRank}>#{rank}</Text>
-        <View style={styles.menuTotals}>
-          <Text style={styles.menuKcal}>
-            {formatValue(menu.kcal, 'kcal')}
-            <Text style={styles.menuUnit}> kcal</Text>
-          </Text>
-          <Text style={styles.menuMacros}>
-            <Text
-              style={{ color: colors.protein, fontFamily: fonts.bodyBold }}
-            >{`Prot. ${formatValue(menu.protein_g, 'g')} g`}</Text>
-            {`   Gluc. ${formatValue(menu.carbs_g, 'g')} g   Lip. ${formatValue(menu.fat_g, 'g')} g`}
-          </Text>
-        </View>
-      </View>
+    <View style={styles.ticket} accessibilityLabel={`${title}, ${formatValue(menu.kcal, 'kcal')} kilocalories`}>
+      <Text style={styles.ticketTitle}>{title}</Text>
+      <View style={styles.ticketRule} />
       {menu.items.map((i) => (
         <Link key={i.product_id} href={{ pathname: '/produit/[id]', params: { id: i.product_id } }} asChild>
-          <Pressable accessibilityRole="link" style={styles.menuLine}>
-            <Text style={styles.menuEmoji}>{CATEGORY_EMOJI[i.category]}</Text>
-            <Text style={styles.menuName} numberOfLines={1}>
+          <Pressable accessibilityRole="link" style={styles.ticketLine}>
+            <ProductThumb imageUrl={i.image_url} category={i.category} size={40} />
+            <Text style={styles.ticketName} numberOfLines={2}>
               {i.product_name}
-              {i.variant_label !== 'Standard' ? <Text style={styles.menuVariant}>{`  ${i.variant_label}`}</Text> : null}
+              {i.variant_label !== 'Standard' ? <Text style={styles.ticketVariant}>{`  ${i.variant_label}`}</Text> : null}
             </Text>
-            <Text style={styles.menuLineKcal}>{formatValue(i.nutrition.energy_kcal, 'kcal')} kcal</Text>
+            <Text style={styles.ticketKcal}>{formatValue(i.nutrition.energy_kcal, 'kcal')}</Text>
           </Pressable>
         </Link>
       ))}
+      <View style={styles.ticketRule} />
+      <View style={styles.ticketTotal}>
+        <Text style={styles.ticketTotalLabel}>Total</Text>
+        <Kcal value={formatValue(menu.kcal, 'kcal')} size={40} unit="kcal" />
+      </View>
+      <Text style={styles.ticketMacros}>
+        <Text style={{ color: colors.protein, fontFamily: fonts.bodyBold }}>{`Protéines ${formatValue(menu.protein_g, 'g')} g`}</Text>
+        {`   Glucides ${formatValue(menu.carbs_g, 'g')} g   Lipides ${formatValue(menu.fat_g, 'g')} g`}
+      </Text>
     </View>
   );
 }
@@ -128,9 +126,7 @@ export default function BrandScreen() {
   const header = (
     <Column style={styles.header}>
       <Stack.Screen options={{ title: brand?.name ?? 'Enseigne' }} />
-      <Text style={styles.title} accessibilityRole="header">
-        {brand?.name}
-      </Text>
+      <ScreenTitle title={brand?.name ?? ''} />
       {brand ? (
         <Text style={styles.note}>
           {brand.product_count} produits
@@ -222,9 +218,11 @@ export default function BrandScreen() {
               Un plat (au moins 250 kcal et 15 g de protéines), l'accompagnement et la boisson les moins caloriques de
               la carte.
             </Text>
-            {menus.light.map((m, i) => (
-              <MenuCard key={m.items[0].product_id} menu={m} rank={i + 1} />
-            ))}
+            <View style={styles.tickets}>
+              {menus.light.map((m, i) => (
+                <MenuCard key={m.items[0].product_id} menu={m} rank={i + 1} />
+              ))}
+            </View>
           </Column>
           <Column style={styles.block}>
             <Text style={styles.blockTitle}>Menus protéinés</Text>
@@ -232,9 +230,11 @@ export default function BrandScreen() {
               Beaucoup de protéines pour peu de calories (au plus {PROTEIN_MENU_MAX_KCAL} kcal), avec la boisson la moins
               calorique.
             </Text>
-            {menus.protein.map((m, i) => (
-              <MenuCard key={m.items[0].product_id} menu={m} rank={i + 1} />
-            ))}
+            <View style={styles.tickets}>
+              {menus.protein.map((m, i) => (
+                <MenuCard key={m.items[0].product_id} menu={m} rank={i + 1} />
+              ))}
+            </View>
           </Column>
           <Column style={styles.block}>
             <Text style={styles.blockCaption}>
@@ -281,7 +281,14 @@ const styles = StyleSheet.create({
     color: colors.inkSoft,
   },
   block: { marginTop: space.xl, gap: space.xs },
-  blockTitle: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
+  blockTitle: {
+    fontFamily: fonts.display,
+    fontSize: 30,
+    color: colors.ink,
+    borderBottomWidth: 4,
+    borderBottomColor: colors.ink,
+    paddingBottom: 2,
+  },
   blockCaption: {
     fontFamily: fonts.body,
     fontSize: 14,
@@ -289,48 +296,26 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
     lineHeight: 20,
   },
-  menu: {
+  tickets: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  ticket: {
+    flexGrow: 1,
+    flexBasis: 300,
+    maxWidth: 388,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: space.lg,
-    marginBottom: space.md,
-    gap: space.xs,
-  },
-  menuTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    marginBottom: space.sm,
-  },
-  menuRank: { fontFamily: fonts.display, fontSize: 28, color: colors.mustard },
-  menuTotals: { flex: 1 },
-  menuKcal: {
-    fontFamily: fonts.figure,
-    fontSize: 32,
-    lineHeight: 34,
-    color: colors.ink,
-  },
-  menuUnit: { fontFamily: fonts.body, fontSize: 14, color: colors.inkSoft },
-  menuMacros: { fontFamily: fonts.body, fontSize: 13, color: colors.inkSoft },
-  menuLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingHorizontal: space.lg,
+    paddingVertical: space.lg,
     gap: space.sm,
-    paddingVertical: space.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+    borderRadius: 2,
+    borderTopWidth: 6,
+    borderTopColor: colors.ink,
   },
-  menuEmoji: { fontSize: 18, width: 26 },
-  menuName: {
-    flex: 1,
-    fontFamily: fonts.bodyMedium,
-    fontSize: 15,
-    color: colors.ink,
-  },
-  menuVariant: { fontFamily: fonts.body, color: colors.inkSoft },
-  menuLineKcal: {
-    fontFamily: fonts.figureMedium,
-    fontSize: 17,
-    color: colors.ink,
-  },
+  ticketTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
+  ticketRule: { borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.inkFaint },
+  ticketLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  ticketName: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 19, color: colors.ink },
+  ticketVariant: { fontFamily: fonts.body, color: colors.inkSoft },
+  ticketKcal: { fontFamily: fonts.figure, fontSize: 20, color: colors.ink, minWidth: 44, textAlign: 'right' },
+  ticketTotal: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  ticketTotalLabel: { fontFamily: fonts.display, fontSize: 26, color: colors.ink },
+  ticketMacros: { fontFamily: fonts.body, fontSize: 13, color: colors.inkSoft },
 });

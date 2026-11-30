@@ -127,3 +127,8 @@ export function sortVariants(variants: Variant[]): Variant[] {
       a.label.localeCompare(b.label),
   );
 }
+
+/** "1496" -> "1 496" (French thousands separator, a plain space every font has). */
+export function formatCount(n: number): string {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}

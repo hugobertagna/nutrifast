@@ -1,7 +1,7 @@
 import { Linking, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Column, DISCLAIMER } from '../../src/components/ui';
+import { Column, DISCLAIMER, ScreenTitle } from '../../src/components/ui';
 import { colors, fonts, space } from '../../src/theme';
 
 const REPO = 'https://github.com/hugobertagna/nutrifast';
@@ -11,9 +11,7 @@ export default function AboutScreen() {
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }}>
         <Column style={styles.body}>
-          <Text style={styles.title} accessibilityRole="header">
-            À propos
-          </Text>
+          <ScreenTitle title="À propos" />
           <Text style={styles.p}>
             NutriFast rassemble les valeurs nutritionnelles publiées par les chaînes de fast-food en France :
             énergie, matières grasses, glucides, sucres, protéines, fibres et sel, par portion et pour 100 g

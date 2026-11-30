@@ -81,6 +81,32 @@ export function ProductThumb({
   );
 }
 
+/** Screen title with the thick black bar of a nutrition table under it. */
+export function ScreenTitle({ title, subtitle, size = 'lg' }: { title: string; subtitle?: string; size?: 'lg' | 'xl' }) {
+  return (
+    <View style={styles.titleBlock}>
+      <Text style={[styles.title, size === 'xl' && styles.titleXl]} accessibilityRole="header">
+        {title}
+      </Text>
+      <View style={styles.titleBar} />
+      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+    </View>
+  );
+}
+
+/** Calorie figure with a highlighter mark behind it. */
+export function Kcal({ value, size = 30, unit }: { value: string; size?: number; unit?: string }) {
+  return (
+    <View style={styles.kcalWrap}>
+      <View>
+        <View style={[styles.kcalMark, { height: size * 0.5, bottom: size * 0.1 }]} />
+        <Text style={[styles.kcal, { fontSize: size, lineHeight: size * 1.05 }]}>{value}</Text>
+      </View>
+      {unit ? <Text style={styles.kcalUnit}>{unit}</Text> : null}
+    </View>
+  );
+}
+
 export function Message({ title, body }: { title: string; body?: string }) {
   return (
     <View style={styles.message}>
@@ -108,16 +134,34 @@ const styles = StyleSheet.create({
   chipHover: { borderColor: colors.inkFaint },
   chipSelected: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink },
-  chipTextSelected: { color: colors.surface },
+  chipTextSelected: { color: colors.mustard },
   chipCount: { fontFamily: fonts.body, color: colors.inkFaint },
+  titleBlock: { gap: space.sm },
+  title: { fontFamily: fonts.display, fontSize: 44, lineHeight: 44, color: colors.ink, letterSpacing: -0.5 },
+  titleXl: { fontSize: 68, lineHeight: 64, letterSpacing: -1 },
+  titleBar: { height: 8, backgroundColor: colors.ink, borderRadius: 1 },
+  subtitle: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.inkSoft, maxWidth: 560 },
+  kcalWrap: { alignItems: 'flex-end' },
+  kcalMark: {
+    position: 'absolute',
+    left: -4,
+    right: -4,
+    backgroundColor: colors.mustard,
+    borderRadius: 3,
+    transform: [{ rotate: '-2deg' }],
+  },
+  kcal: { fontFamily: fonts.figure, color: colors.ink },
+  kcalUnit: { fontFamily: fonts.body, fontSize: 11, color: colors.inkSoft },
   thumb: {
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  thumbGlyph: { backgroundColor: colors.mustardSoft },
+  thumbGlyph: { backgroundColor: colors.tray },
   message: { paddingVertical: space.xxl, alignItems: 'center', gap: space.sm },
   messageTitle: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink, textAlign: 'center' },
   messageBody: { fontFamily: fonts.body, fontSize: 14, color: colors.inkSoft, textAlign: 'center', maxWidth: 420 },

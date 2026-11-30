@@ -2,7 +2,7 @@
 
 Valeurs nutritionnelles (calories, protéines, glucides, lipides, sucres, sel) des produits des chaînes de fast-food en France, relevées sur les sources officielles des enseignes.
 
-> **Statut : phase 3 (app web MVP).** 12 enseignes sont collectées (environ 1 500 produits), servies par l'API et consultables dans l'app web, en ligne sur https://hugobertagna.github.io/nutrifast/ (sans photos). 33 autres enseignes connues sont listées sans valeurs, avec la raison (voir la [matrice légale](docs/legal-matrix.md)). Le plan complet est dans [PLAN.md](PLAN.md).
+> **Statut : phase 3 (app web MVP).** 12 enseignes sont collectées (environ 1 500 produits), servies par l'API et consultables dans l'app web, en ligne sur https://hugobertagna.github.io/nutrifast/ (avec les photos des enseignes, par lien direct). 33 autres enseignes connues sont listées sans valeurs, avec la raison (voir la [matrice légale](docs/legal-matrix.md)). Le plan complet est dans [PLAN.md](PLAN.md).
 >
 > Valeurs indicatives, issues des informations publiées par chaque enseigne. Se référer à l'enseigne pour toute information officielle. NutriFast n'est affilié à aucune des enseignes citées.
 
@@ -135,19 +135,19 @@ Variables d'environnement :
 
 ## Images produits
 
-L'app affiche les photos hébergées par l'enseigne, par lien direct : rien n'est copié chez nous. La colonne `products.image_url` n'accepte que des URL `https`. Couverture actuelle : Burger King (108/108). Quick et McDonald's n'ont pas d'image ; une icône de catégorie s'affiche à la place. Les photos appartiennent aux enseignes : **`NUTRIFAST_SHOW_IMAGES=false` est obligatoire sur un déploiement public** tant qu'elles n'ont pas donné leur accord.
+L'app affiche les photos hébergées par l'enseigne, par lien direct : rien n'est copié chez nous. La colonne `products.image_url` n'accepte que des URL `https`. Couverture actuelle : Burger King, Paul, La Mie Câline, Pomme de Pain, Prêt A Manger, Sushi Daily et Pokawa (toutes leurs fiches). McDonald's (site bloqué par DataDome), Quick, Five Guys, O'Tacos et Cojean (sources PDF) n'ont pas d'image ; une icône de catégorie s'affiche à la place. Les photos appartiennent aux enseignes. Depuis le 30/11/2026, le site public les affiche (choix du propriétaire du projet) ; `NUTRIFAST_SHOW_IMAGES=false` et un export sans `--with-images` les masquent à nouveau, par exemple sur demande d'une enseigne.
 
 ## Site en ligne
 
 **https://hugobertagna.github.io/nutrifast/** : version statique, sans serveur, hébergée sur GitHub Pages (branche `gh-pages`).
 
 - Les données sont exportées en JSON avec le site. La recherche, les filtres et les tris tournent dans le navigateur, avec les mêmes règles que l'API (`apps/mobile/src/api/static.ts`).
-- Les photos des enseignes ne sont pas publiées : l'export est fait sans images.
+- Les photos des enseignes sont publiées par lien direct : l'export est fait avec `--with-images`.
 - Mise à jour : relancer les scrapers, puis l'export et le build, puis pousser `dist/` sur la branche `gh-pages`.
 
 ```bash
 uv run nutri scrape burger-king quick
-uv run python -m nutrifast_api.export_static --out apps/mobile/public/data
+uv run python -m nutrifast_api.export_static --out apps/mobile/public/data --with-images
 cd apps/mobile && npm run build:pages   # dist/ servi sous /nutrifast, 404.html = fallback SPA
 ```
 
@@ -170,6 +170,6 @@ Le projet respecte le robots.txt et les CGU de chaque site, limite son débit, s
 | 0 | Repo, CI, base de données | fait |
 | 1 | Scrapers Burger King + Quick, pipeline, base remplie | fait |
 | 2 | API | fait (déploiement en attente du choix d'hébergeur) |
-| 3 | App MVP (web) | fait, en ligne sur GitHub Pages (statique, sans photos) |
+| 3 | App MVP (web) | fait, en ligne sur GitHub Pages (statique, avec photos par lien direct) |
 | 4 | Toutes les enseignes, cron hebdo, monitoring | — |
 | 5 | Fonctionnalités V2 | — |

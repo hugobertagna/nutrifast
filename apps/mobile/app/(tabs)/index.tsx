@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { SortOrder } from '../../src/api/client';
 import { useBrands, useSearch, type SearchFilters } from '../../src/api/hooks';
 import { ItemRow } from '../../src/components/ItemRow';
-import { Chip, ChipRow, Column, Message } from '../../src/components/ui';
+import { Chip, ChipRow, Column, Message, ScreenTitle } from '../../src/components/ui';
+import { formatCount } from '../../src/lib/nutrition';
 import { useDebounced } from '../../src/lib/useDebounced';
 import { colors, fonts, radius, space } from '../../src/theme';
 
@@ -43,12 +44,20 @@ export default function SearchScreen() {
   const toggleBrand = (slug: string) =>
     setBrands((current) => (current.includes(slug) ? current.filter((b) => b !== slug) : [...current, slug]));
 
+  const withData = (brandList.data ?? []).filter((b) => b.product_count > 0);
+  const productCount = withData.reduce((sum, b) => sum + b.product_count, 0);
+
   const header = (
     <Column style={styles.header}>
-      <Text style={styles.wordmark} accessibilityRole="header">
-        NutriFast
-      </Text>
-      <Text style={styles.tagline}>Calories et macros des fast-foods en France, d'après les enseignes.</Text>
+      <ScreenTitle
+        size="xl"
+        title="NutriFast"
+        subtitle={
+          withData.length
+            ? `Calories, protéines, glucides et lipides de ${formatCount(productCount)} produits, relevés sur les sites de ${withData.length} enseignes.`
+            : "Calories et macros des fast-foods en France, d'après les enseignes."
+        }
+      />
       <TextInput
         value={text}
         onChangeText={setText}
@@ -59,10 +68,10 @@ export default function SearchScreen() {
         returnKeyType="search"
         autoCorrect={false}
       />
-      <ChipRow>
-        {(brandList.data ?? [])
-          .filter((b) => b.product_count > 0)
-          .map((b) => (
+      <View style={styles.filter}>
+        <Text style={styles.filterLabel}>Enseigne</Text>
+        <ChipRow>
+          {withData.map((b) => (
             <Chip
               key={b.slug}
               label={b.name}
@@ -71,23 +80,30 @@ export default function SearchScreen() {
               onPress={() => toggleBrand(b.slug)}
             />
           ))}
-      </ChipRow>
-      <ChipRow>
-        {KCAL_LIMITS.map((limit) => (
-          <Chip
-            key={limit}
-            label={`≤ ${limit} kcal`}
-            selected={maxKcal === limit}
-            onPress={() => setMaxKcal(maxKcal === limit ? undefined : limit)}
-          />
-        ))}
-        <Chip label="Riche en protéines" selected={highProtein} onPress={() => setHighProtein(!highProtein)} />
-      </ChipRow>
-      <ChipRow>
-        {SORTS.map((s) => (
-          <Chip key={s.value} label={s.label} selected={sort === s.value} onPress={() => setSort(s.value)} />
-        ))}
-      </ChipRow>
+        </ChipRow>
+      </View>
+      <View style={styles.filter}>
+        <Text style={styles.filterLabel}>Limite</Text>
+        <ChipRow>
+          {KCAL_LIMITS.map((limit) => (
+            <Chip
+              key={limit}
+              label={`≤ ${limit} kcal`}
+              selected={maxKcal === limit}
+              onPress={() => setMaxKcal(maxKcal === limit ? undefined : limit)}
+            />
+          ))}
+          <Chip label="Riche en protéines" selected={highProtein} onPress={() => setHighProtein(!highProtein)} />
+        </ChipRow>
+      </View>
+      <View style={styles.filter}>
+        <Text style={styles.filterLabel}>Trier</Text>
+        <ChipRow>
+          {SORTS.map((s) => (
+            <Chip key={s.value} label={s.label} selected={sort === s.value} onPress={() => setSort(s.value)} />
+          ))}
+        </ChipRow>
+      </View>
       <Text style={styles.count}>
         {search.isPending ? 'Recherche…' : `${total} résultat${total > 1 ? 's' : ''}, valeurs par portion`}
       </Text>
@@ -131,21 +147,21 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { paddingTop: space.xl, gap: space.sm, paddingBottom: space.sm },
-  wordmark: { fontFamily: fonts.display, fontSize: 44, lineHeight: 46, color: colors.ink, letterSpacing: -0.5 },
-  tagline: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, marginBottom: space.sm },
+  header: { paddingTop: space.xxl, gap: space.md, paddingBottom: space.sm },
   input: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 2,
+    borderRadius: radius.sm,
+    borderWidth: 3,
     borderColor: colors.ink,
     paddingHorizontal: space.lg,
-    paddingVertical: 12,
+    paddingVertical: 14,
     fontFamily: fonts.bodyMedium,
-    fontSize: 17,
+    fontSize: 19,
     color: colors.ink,
-    marginBottom: space.xs,
+    marginTop: space.sm,
   },
-  count: { fontFamily: fonts.body, fontSize: 13, color: colors.inkSoft, marginTop: space.sm },
+  filter: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  filterLabel: { width: 64, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.inkSoft },
+  count: { fontFamily: fonts.body, fontSize: 13, color: colors.inkSoft, marginTop: space.xs },
   cell: { paddingVertical: 3 },
 });

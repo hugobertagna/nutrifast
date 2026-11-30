@@ -3,7 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type SearchFilters, useSearch } from '../../src/api/hooks';
 import { ItemRow } from '../../src/components/ItemRow';
-import { Column } from '../../src/components/ui';
+import { Column, ScreenTitle } from '../../src/components/ui';
 import { MAIN_CATEGORIES, MIN_MAIN_KCAL, MIN_MAIN_PROTEIN_G } from '../../src/lib/menus';
 import { colors, fonts, space } from '../../src/theme';
 
@@ -70,14 +70,11 @@ export default function TopScreen() {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
-        <Column style={{ paddingTop: space.xl, gap: space.xs }}>
-          <Text style={styles.title} accessibilityRole="header">
-            Meilleurs choix
-          </Text>
-          <Text style={styles.subtitle}>
-            Classements par portion, toutes enseignes confondues. Les menus conseillés de chaque enseigne sont sur sa
-            page (onglet Enseignes).
-          </Text>
+        <Column style={{ paddingTop: space.xxl }}>
+          <ScreenTitle
+            title="Meilleurs choix"
+            subtitle="Classements par portion, toutes enseignes confondues. Les idées de menus de chaque enseigne sont sur sa page."
+          />
         </Column>
         {LISTS.map((l) => (
           <Ranking key={l.key} title={l.title} caption={l.caption} filters={l.filters} />
@@ -91,8 +88,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.display, fontSize: 40, color: colors.ink },
   subtitle: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, lineHeight: 21 },
   block: { marginTop: space.xl, gap: space.xs },
-  blockTitle: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
+  blockTitle: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, borderBottomWidth: 4, borderBottomColor: colors.ink, paddingBottom: 2 },
   caption: { fontFamily: fonts.body, fontSize: 14, color: colors.inkSoft, marginBottom: space.sm },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 3 },
-  rank: { width: 28, textAlign: 'right', fontFamily: fonts.display, fontSize: 24, color: colors.mustard },
+  rank: { width: 30, textAlign: 'right', fontFamily: fonts.display, fontSize: 26, color: colors.ink },
 });

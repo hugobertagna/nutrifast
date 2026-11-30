@@ -50,9 +50,12 @@ export function NutritionPanel({
   return (
     <View style={styles.panel}>
       <View style={styles.energy}>
-        <Text style={styles.kcal} accessibilityLabel={`${formatValue(n.energy_kcal, 'kcal')} kilocalories`}>
-          {formatValue(n.energy_kcal, 'kcal')}
-        </Text>
+        <View>
+          <View style={styles.kcalMark} />
+          <Text style={styles.kcal} accessibilityLabel={`${formatValue(n.energy_kcal, 'kcal')} kilocalories`}>
+            {formatValue(n.energy_kcal, 'kcal')}
+          </Text>
+        </View>
         <View>
           <Text style={styles.kcalUnit}>kcal {perServing ? 'par portion' : 'pour 100 g'}</Text>
           <Text style={styles.kj}>
@@ -156,7 +159,17 @@ export function LevelChips({ per100, category }: { per100: Nutrition; category: 
 const styles = StyleSheet.create({
   panel: { gap: space.lg },
   energy: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
-  kcal: { fontFamily: fonts.display, fontSize: 72, lineHeight: 72, color: colors.ink },
+  kcal: { fontFamily: fonts.display, fontSize: 80, lineHeight: 80, color: colors.ink },
+  kcalMark: {
+    position: 'absolute',
+    left: -6,
+    right: -6,
+    bottom: 8,
+    height: 38,
+    borderRadius: 4,
+    backgroundColor: colors.mustard,
+    transform: [{ rotate: '-2deg' }],
+  },
   kcalUnit: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
   kj: { fontFamily: fonts.body, fontSize: 13, color: colors.inkSoft },
   macros: { flexDirection: 'row', gap: space.md },

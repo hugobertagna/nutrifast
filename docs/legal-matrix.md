@@ -51,13 +51,14 @@ Ces enseignes figurent dans la base (statut `manual_only`, aucun scraper) et son
 1. Un blocage (403, challenge, délai dépassé répété) est traité comme un **refus**. Le run passe en `blocked` et on ne retente pas.
 2. On ne fait aucune rotation d'IP ou de user-agent, on n'utilise aucun proxy et on ne résout aucun CAPTCHA.
 3. robots.txt est interprété selon la RFC 9309 : la règle la plus longue l'emporte, jokers `*` et `$`, et `Allow` gagne en cas d'égalité.
-4. Les photos produits sont affichées par lien depuis le site de l'enseigne, jamais copiées. Elles sont masquées sur un déploiement public (`NUTRIFAST_SHOW_IMAGES=false`) sans accord de l'enseigne.
+4. Les photos produits sont affichées par lien depuis le site de l'enseigne, jamais copiées. Depuis le 30/11/2026 elles sont aussi affichées sur le site public, à la demande du propriétaire du projet, sans accord des enseignes à ce jour. Elles se masquent avec `NUTRIFAST_SHOW_IMAGES=false` (API) ou un export sans `--with-images`, à faire sur toute demande d'une enseigne.
 5. Une demande de retrait d'une enseigne est appliquée sous 48 h : `is_active = false` et ses produits sont dépubliés.
 
 ## Journal des vérifications
 
 | Date | Enseigne | Changement constaté |
 |---|---|---|
+| 2026-11-30 | toutes | Photos produits publiées sur le site public (liens directs) ; Pokawa : photos lues dans la feuille de style de la page carte |
 | 2026-11-30 | top 50 | Revue des enseignes françaises connues : 9 modules ajoutés, 30 enseignes sans données listées |
 | 2026-11-30 | Domino's | Le sitemap répond 403 à NutriFastBot : run `blocked`, aucune nouvelle tentative |
 | 2026-11-30 | KFC | Site consulté dans un navigateur : aucune valeur nutritionnelle affichée (fiches et page allergènes) |

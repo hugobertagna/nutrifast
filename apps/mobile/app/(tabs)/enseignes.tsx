@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Brand } from '../../src/api/client';
 import { useBrands } from '../../src/api/hooks';
-import { Column, Message } from '../../src/components/ui';
+import { Column, Message, ScreenTitle } from '../../src/components/ui';
 import { formatDate } from '../../src/lib/nutrition';
 import { colors, fonts, radius, space } from '../../src/theme';
 
@@ -51,11 +51,11 @@ export default function BrandsScreen() {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }}>
-        <Column style={{ paddingTop: space.xl, gap: space.xs }}>
-          <Text style={styles.title} accessibilityRole="header">
-            Enseignes
-          </Text>
-          <Text style={styles.subtitle}>Les valeurs viennent des sites et documents officiels de chaque enseigne.</Text>
+        <Column style={{ paddingTop: space.xxl }}>
+          <ScreenTitle
+            title="Enseignes"
+            subtitle="Les valeurs viennent des sites et documents officiels de chaque enseigne. Touchez une enseigne pour voir sa carte, ses meilleurs choix et des idées de menus."
+          />
         </Column>
         <Column style={styles.grid}>
           {brands.isPending ? <ActivityIndicator color={colors.ink} /> : null}
@@ -71,6 +71,7 @@ export default function BrandsScreen() {
             <Text style={styles.sectionTitle} accessibilityRole="header">
               Sans valeurs disponibles
             </Text>
+            <View style={styles.sectionBar} />
             <Text style={styles.subtitle}>
               Enseignes vérifiées qui ne publient pas leurs valeurs nutritionnelles en ligne, ou pas encore intégrées.
             </Text>
@@ -96,14 +97,23 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.lg },
   cell: { flexGrow: 1, flexBasis: 220 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: 2, minHeight: 140 },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
+    borderTopWidth: 6,
+    borderTopColor: colors.ink,
+    padding: space.lg,
+    gap: 2,
+    minHeight: 140,
+  },
   cardOff: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  name: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.ink },
-  count: { fontFamily: fonts.display, fontSize: 40, lineHeight: 42, color: colors.ink },
+  name: { fontFamily: fonts.display, fontSize: 26, lineHeight: 28, color: colors.ink, flexShrink: 1 },
+  count: { fontFamily: fonts.display, fontSize: 44, lineHeight: 44, color: colors.ink },
   countLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.inkSoft, textAlign: 'right' },
   status: { fontFamily: fonts.body, fontSize: 13, color: colors.low, marginTop: 'auto', paddingTop: space.md },
-  sectionTitle: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
+  sectionTitle: { fontFamily: fonts.display, fontSize: 30, color: colors.ink },
+  sectionBar: { height: 4, backgroundColor: colors.ink, marginBottom: space.xs },
   list: { marginTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
   listRow: {
     flexDirection: 'row',
