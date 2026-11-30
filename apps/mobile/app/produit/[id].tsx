@@ -4,26 +4,14 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Variant } from '../../src/api/client';
+import { CompareToggle } from '../../src/components/Compare';
 import { useProduct } from '../../src/api/hooks';
 import { LevelChips, NutritionPanel } from '../../src/components/NutritionPanel';
 import { Chip, ChipRow, Column, DISCLAIMER, Message, ProductThumb } from '../../src/components/ui';
-import { CATEGORY_LABEL, formatDate } from '../../src/lib/nutrition';
+import { CATEGORY_LABEL, formatDate, sortVariants } from '../../src/lib/nutrition';
 import { colors, fonts, radius, space } from '../../src/theme';
 
 const REPORT_URL = 'https://github.com/hugobertagna/nutrifast/issues/new';
-const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'NA'];
-
-/** Smallest to largest: size code, then volume / piece count / diameter. */
-function sortVariants(variants: Variant[]): Variant[] {
-  const amount = (v: Variant) => Number(v.attributes.volume_cl ?? v.attributes.pieces ?? v.attributes.diametre_cm ?? 0);
-  return [...variants].sort(
-    (a, b) =>
-      SIZE_ORDER.indexOf(a.size_code) - SIZE_ORDER.indexOf(b.size_code) ||
-      amount(a) - amount(b) ||
-      a.label.localeCompare(b.label),
-  );
-}
-
 export default function ProductScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const product = useProduct(String(id));
@@ -58,6 +46,9 @@ export default function ProductScreen() {
             {p.name}
           </Text>
           {!p.is_available ? <Text style={styles.gone}>N'apparaît plus sur le site de l'enseigne</Text> : null}
+          <View style={{ marginTop: space.sm }}>
+            <CompareToggle product={{ id: p.id, name: p.name, brand: p.brand.name }} label />
+          </View>
         </View>
       </Column>
 

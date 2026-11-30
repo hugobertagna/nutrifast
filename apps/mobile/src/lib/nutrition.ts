@@ -1,4 +1,4 @@
-import type { Category, Nutrition } from '../api/client';
+import type { Category, Nutrition, Variant } from '../api/client';
 
 /** EU reference intakes for an average adult (Regulation 1169/2011, annex XIII). */
 export const REFERENCE_INTAKES = {
@@ -113,4 +113,17 @@ export function formatDate(iso: string | null | undefined): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'NA'];
+
+/** Smallest to largest: size code, then volume / piece count / diameter. */
+export function sortVariants(variants: Variant[]): Variant[] {
+  const amount = (v: Variant) => Number(v.attributes.volume_cl ?? v.attributes.pieces ?? v.attributes.diametre_cm ?? 0);
+  return [...variants].sort(
+    (a, b) =>
+      SIZE_ORDER.indexOf(a.size_code) - SIZE_ORDER.indexOf(b.size_code) ||
+      amount(a) - amount(b) ||
+      a.label.localeCompare(b.label),
+  );
 }

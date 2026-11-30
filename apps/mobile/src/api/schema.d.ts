@@ -674,6 +674,7 @@ export interface operations {
                 brand?: string[] | null;
                 category?: components["schemas"]["Category"][] | null;
                 basis?: components["schemas"]["Basis"];
+                min_kcal?: number | null;
                 max_kcal?: number | null;
                 min_protein_g?: number | null;
                 /** @description Part minimale de l'énergie venant des protéines (%) */

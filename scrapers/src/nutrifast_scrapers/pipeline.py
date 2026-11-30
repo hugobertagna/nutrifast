@@ -156,6 +156,9 @@ def run_scraper(
         report.status, report.reason = RunStatus.BLOCKED, str(exc)
     except (DisallowedError, FetchError, ParseError) as exc:
         report.status, report.reason = RunStatus.FAILED, f"{type(exc).__name__}: {exc}"
+    except Exception as exc:  # a parser bug must still close the run, not leave it "running"
+        log.exception("%s: unexpected error", scraper.slug)
+        report.status, report.reason = RunStatus.FAILED, f"{type(exc).__name__}: {exc}"
 
     if validated is not None:
         report.issues = validated.issues

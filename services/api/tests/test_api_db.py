@@ -138,6 +138,8 @@ def test_filters_and_sorts(client: TestClient) -> None:
         "Hamburger/Standard",
         "Crème Brûlée/Standard",
     ]
+    band = client.get("/search", params={"brand": BRAND, "min_kcal": 250, "max_kcal": 300, "sort": "kcal_asc"})
+    assert names(band) == ["Hamburger/Standard", "Crème Brûlée/Standard"]
     protein = client.get(
         "/search", params={"brand": BRAND, "min_protein_pct": 20, "sort": "protein_ratio_desc"}
     ).json()["items"]

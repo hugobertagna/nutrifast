@@ -106,7 +106,9 @@ export function searchItems(items: Item[], filters: SearchFilters, offset: numbe
     if (n.basis !== 'per_serving') continue;
     if (filters.brand?.length && !filters.brand.includes(item.brand.slug)) continue;
     if (filters.category?.length && !filters.category.includes(item.category)) continue;
+    if (filters.min_kcal != null && (n.energy_kcal == null || n.energy_kcal < filters.min_kcal)) continue;
     if (filters.max_kcal != null && (n.energy_kcal == null || n.energy_kcal > filters.max_kcal)) continue;
+    if (filters.min_protein_g != null && (n.protein_g == null || n.protein_g < filters.min_protein_g)) continue;
     if (filters.min_protein_pct != null && (item.protein_pct == null || item.protein_pct < filters.min_protein_pct)) continue;
     const score = filters.q ? relevance(item.product_name, filters.q) : 1;
     if (score > 0) scored.push({ item, score });

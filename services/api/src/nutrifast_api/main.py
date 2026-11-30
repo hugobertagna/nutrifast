@@ -192,6 +192,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         brand: Annotated[list[str] | None, Query(description="Slug(s) d'enseigne")] = None,
         category: Annotated[list[Category] | None, Query()] = None,
         basis: Basis = Basis.PER_SERVING,
+        min_kcal: Annotated[float | None, Query(ge=0)] = None,
         max_kcal: Annotated[float | None, Query(ge=0)] = None,
         min_protein_g: Annotated[float | None, Query(ge=0)] = None,
         min_protein_pct: Annotated[
@@ -217,6 +218,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             brands=brand,
             categories=category,
             basis=basis,
+            min_kcal=min_kcal,
             max_kcal=max_kcal,
             min_protein_g=min_protein_g,
             min_protein_pct=min_protein_pct,

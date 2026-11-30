@@ -2,7 +2,7 @@
 
 Valeurs nutritionnelles (calories, protéines, glucides, lipides, sucres, sel) des produits des chaînes de fast-food en France, relevées sur les sources officielles des enseignes.
 
-> **Statut : phase 3 (app web MVP).** McDonald's, Burger King et Quick sont collectés (388 produits), servis par l'API et consultables dans l'app web, en local uniquement : rien n'est publié tant que les réserves de la [matrice légale](docs/legal-matrix.md) ne sont pas levées. Le plan complet est dans [PLAN.md](PLAN.md).
+> **Statut : phase 3 (app web MVP).** 12 enseignes sont collectées (environ 1 500 produits), servies par l'API et consultables dans l'app web, en ligne sur https://hugobertagna.github.io/nutrifast/ (sans photos). 33 autres enseignes connues sont listées sans valeurs, avec la raison (voir la [matrice légale](docs/legal-matrix.md)). Le plan complet est dans [PLAN.md](PLAN.md).
 >
 > Valeurs indicatives, issues des informations publiées par chaque enseigne. Se référer à l'enseigne pour toute information officielle. NutriFast n'est affilié à aucune des enseignes citées.
 
@@ -89,6 +89,17 @@ Le pipeline s'occupe du reste :
 | McDonald's | brochure nutritionnelle officielle (PDF 38 Mo sur le CDN de McDonald's France ; le site est bloqué par DataDome et n'est jamais collecté) | 2 | 124 (158 variantes) | 316 |
 | Domino's | pages produit (`changeSize(...)`, valeurs pour 100 g) | ~90 | 0 : le site répond 403 à notre robot depuis le 30/11/2026, donc run `blocked` | – |
 | KFC | aucune : les valeurs nutritionnelles ne sont pas publiées en ligne (vérifié dans un navigateur) | – | 0 | – |
+| Five Guys | PDF des valeurs par composant (`Crawl-delay: 10`) | 2 | 61 | portion + 100 g |
+| O'Tacos | PDF des valeurs par composant (100 g) | 2 | 114 | 100 g |
+| Cojean | PDF « Allergènes & valeurs nutritionnelles » (100 g + poids de la portion) | 3 | 155 | portion (calculée) + 100 g |
+| Paul | ~430 fiches produit listées dans le sitemap | ~405 | 367 | portion + 100 g |
+| La Mie Câline | ~170 fiches produit listées dans le sitemap (100 g + poids net) | ~173 | 143 | portion (calculée) + 100 g |
+| Pomme de Pain | ~100 fiches produit listées dans le sitemap | ~99 | 54 | portion + 100 g |
+| Prêt A Manger | accueil → catégories → fiches produit (`__NEXT_DATA__`) | ~123 | 105 | portion + 100 g |
+| Sushi Daily | carte → fiches produit (100 g) | ~90 | 57 | 100 g |
+| Pokawa | page carte (kcal, protéines, lipides, glucides par bol taille MED) | 1 | 52 | portion |
+
+Une page listée qui n'existe plus (404/410) est ignorée ; un blocage arrête toujours le run. Les enseignes connues sans données exploitables (valeurs non publiées, kcal seules, CGU anti-robots) sont dans la base sans scraper et listées dans l'app.
 
 Le client HTTP lit robots.txt (y compris le `Crawl-delay`), attend au moins 3 s entre deux requêtes vers un même hôte et s'identifie avec `NutriFastBot/0.1 (+https://github.com/hugobertagna/nutrifast)`. Ce user-agent se change avec la variable `NUTRIFAST_USER_AGENT`. Un blocage (403, challenge anti-bot) arrête le run en statut `blocked`, sans nouvel essai.
 

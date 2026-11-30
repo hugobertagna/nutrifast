@@ -13,6 +13,8 @@ import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { CompareBar } from '../src/components/Compare';
+import { CompareProvider } from '../src/lib/compare';
 import { colors, fonts } from '../src/theme';
 
 export default function RootLayout() {
@@ -37,20 +39,24 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={client}>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.bg },
-            headerShadowVisible: false,
-            headerTintColor: colors.ink,
-            headerTitleStyle: { fontFamily: fonts.bodyBold },
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'NutriFast' }} />
-          <Stack.Screen name="produit/[id]" options={{ title: 'Fiche produit' }} />
-          <Stack.Screen name="enseigne/[slug]" options={{ title: 'Enseigne' }} />
-        </Stack>
+          <CompareProvider>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: colors.bg },
+              headerShadowVisible: false,
+              headerTintColor: colors.ink,
+              headerTitleStyle: { fontFamily: fonts.bodyBold },
+              contentStyle: { backgroundColor: colors.bg },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'NutriFast' }} />
+            <Stack.Screen name="produit/[id]" options={{ title: 'Fiche produit' }} />
+            <Stack.Screen name="enseigne/[slug]" options={{ title: 'Enseigne' }} />
+            <Stack.Screen name="comparer" options={{ title: 'Comparaison' }} />
+          </Stack>
+          <CompareBar />
+        </CompareProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );

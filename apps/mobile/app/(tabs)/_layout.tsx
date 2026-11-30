@@ -24,6 +24,10 @@ export default function TabsLayout() {
         options={{ title: 'Rechercher', tabBarIcon: ({ focused }) => <TabIcon glyph="🔎" focused={focused} /> }}
       />
       <Tabs.Screen
+        name="top"
+        options={{ title: 'Top', tabBarIcon: ({ focused }) => <TabIcon glyph="🏆" focused={focused} /> }}
+      />
+      <Tabs.Screen
         name="enseignes"
         options={{ title: 'Enseignes', tabBarIcon: ({ focused }) => <TabIcon glyph="🏪" focused={focused} /> }}
       />

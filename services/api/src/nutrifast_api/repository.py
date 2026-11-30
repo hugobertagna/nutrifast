@@ -39,6 +39,7 @@ class ItemQuery:
     brands: list[str] | None = None
     categories: list[Category] | None = None
     basis: Basis = Basis.PER_SERVING
+    min_kcal: float | None = None
     max_kcal: float | None = None
     min_protein_g: float | None = None
     min_protein_pct: float | None = None
@@ -93,6 +94,7 @@ with items as (
     and not (b.legal_status = any(%(hidden)s))
     and (%(brands)s::text[] is null or b.slug = any(%(brands)s))
     and (%(categories)s::text[] is null or p.category = any(%(categories)s))
+    and (%(min_kcal)s::numeric is null or n.energy_kcal >= %(min_kcal)s)
     and (%(max_kcal)s::numeric is null or n.energy_kcal <= %(max_kcal)s)
     and (%(min_protein)s::numeric is null or n.protein_g >= %(min_protein)s)
     and (%(max_sugars)s::numeric is null or n.sugars_g <= %(max_sugars)s)
@@ -131,6 +133,7 @@ def search_items(conn: Conn, query: ItemQuery, hidden: list[str]) -> tuple[list[
         "hidden": hidden,
         "brands": query.brands or None,
         "categories": [c.value for c in query.categories] if query.categories else None,
+        "min_kcal": query.min_kcal,
         "max_kcal": query.max_kcal,
         "min_protein": query.min_protein_g,
         "min_protein_pct": query.min_protein_pct,

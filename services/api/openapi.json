@@ -1149,6 +1149,23 @@
           },
           {
             "in": "query",
+            "name": "min_kcal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Kcal"
+            }
+          },
+          {
+            "in": "query",
             "name": "max_kcal",
             "required": false,
             "schema": {
