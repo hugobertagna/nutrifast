@@ -1,0 +1,19 @@
+[project]
+name = "nutrifast-scrapers"
+version = "0.1.0"
+description = "Brand scrapers and data pipeline for NutriFast."
+requires-python = ">=3.12"
+dependencies = ["nutrifast-core"]
+
+[project.scripts]
+nutri = "nutrifast_scrapers.cli:main"
+
+[tool.uv.sources]
+nutrifast-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nutrifast_scrapers"]

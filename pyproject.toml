@@ -1,0 +1,51 @@
+# Root of the uv workspace (virtual: not a package itself).
+[tool.uv.workspace]
+members = ["packages/core", "scrapers", "services/api"]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.28",
+  "mypy>=1.13",
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["apps"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F",  # pycodestyle, pyflakes
+  "I",            # isort
+  "B",            # bugbear
+  "UP",           # pyupgrade
+  "SIM",          # simplify
+  "RUF",          # ruff-specific
+  "N",            # pep8-naming
+  "PTH",          # pathlib
+  "D",            # docstrings
+]
+ignore = ["D100", "D104", "D203", "D213"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nutrifast_core", "nutrifast_scrapers", "nutrifast_api"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["D"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["packages/core/src", "scrapers/src", "services/api/src"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/core/tests", "scrapers/tests", "services/api/tests"]
+addopts = "-ra --strict-markers --import-mode=importlib"
+markers = [
+  "live: hits real brand websites (never run in PR CI)",
+  "db: needs a running PostgreSQL (DATABASE_URL)",
+]
