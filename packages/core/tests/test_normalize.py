@@ -22,6 +22,8 @@ from nutrifast_core.normalize.variants import DEFAULT_LABEL, split_variant
         ("traces", ParsedNumber(0.0, trace=True)),
         ("266 kcal", ParsedNumber(266.0)),
         ("0.52 g", ParsedNumber(0.52)),
+        ("6.6 g/100g", ParsedNumber(6.6)),
+        ("12 g pour 100 ml", ParsedNumber(12.0)),
         ("-", ParsedNumber(None)),
         ("", ParsedNumber(None)),
         (None, ParsedNumber(None)),

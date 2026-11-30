@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 _MISSING = {"", "-", "–", "—", "nc", "n.c.", "n/a", "na", "/", "nd"}
 _TRACE = {"traces", "trace", "tr", "tr."}
+_BASIS_SUFFIX = re.compile(r"\s*(/|pour|par)\s*(100\s*(g|ml)|portion)\s*$", re.IGNORECASE)
 _UNIT_SUFFIX = re.compile(r"\s*(kcal|kj|mg|g|ml|cl|%)\s*$", re.IGNORECASE)
 _SPACES = re.compile(r"[\s   ]+")
 _NUMBER = re.compile(r"^(?P<lt><\s*)?(?P<num>\d+(?:[.,]\d+)?)$")
@@ -46,6 +47,7 @@ def parse_fr_number(raw: str | float | None) -> ParsedNumber:
         return ParsedNumber(None)
     if text in _TRACE:
         return ParsedNumber(0.0, trace=True)
+    text = _BASIS_SUFFIX.sub("", text)
     text = _UNIT_SUFFIX.sub("", text)
     text = _SPACES.sub("", text)
     match = _NUMBER.match(text)

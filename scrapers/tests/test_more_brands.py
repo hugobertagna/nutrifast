@@ -99,6 +99,14 @@ def test_la_mie_caline_page_and_portion() -> None:
     assert record["per_100g"] == {"energy_kj": "803kj", "energy_kcal": "192kcal"}
     assert record["weight"] == "346"
     assert la_mie_caline.title_case(record["name"]) == "Sandwich jambon"
+    empty = (
+        '<h1>CROISSANT</h1><table><tr class="jet-dynamic-table__row">'
+        '<td class="jet-dynamic-table__col--nom">Énergie (kcal)</td>'
+        '<td class="jet-dynamic-table__col--valeur"> </td></tr>'
+        '<tr class="jet-dynamic-table__row"><td class="jet-dynamic-table__col--nom">Sucres</td>'
+        '<td class="jet-dynamic-table__col--valeur">0,0g</td></tr></table>'
+    )
+    assert la_mie_caline.parse_page(empty) is None
 
 
 def test_pret_product_next_data() -> None:

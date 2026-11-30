@@ -61,8 +61,11 @@ def parse_page(page_html: str) -> RawProduct | None:
         if field is None:
             continue
         text = value.get_text(" ", strip=True)
+        if not text:
+            continue
         values.setdefault(energy_field(text, field).value, text)
-    if not values:
+    # Some pages carry an empty template (energy blank, every other row "0,0g"): no data.
+    if not values or not ({"energy_kcal", "energy_kj"} & values.keys()):
         return None
     title = soup.select_one("h1")
     weight = _WEIGHT.search(soup.get_text(" ", strip=True))
