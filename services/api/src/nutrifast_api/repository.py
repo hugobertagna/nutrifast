@@ -72,7 +72,7 @@ def decode_cursor(cursor: str | None) -> int:
 _ITEMS_SQL = """
 with items as (
   select
-    p.id as product_id, p.slug as product_slug, p.name as product_name, p.category,
+    p.id as product_id, p.slug as product_slug, p.name as product_name, p.category, p.image_url,
     b.slug as brand_slug, b.name as brand_name,
     v.id as variant_id, v.label as variant_label, v.size_code, v.is_default, v.serving_g,
     n.basis, {values}, n.flags, n.source_url, n.valid_from as measured_at,
@@ -147,10 +147,12 @@ def search_items(conn: Conn, query: ItemQuery, hidden: list[str]) -> tuple[list[
 
 _BRANDS_SQL = """
 select
-  b.slug, b.name, b.website, b.published_fields,
+  b.slug, b.name, b.website, b.published_fields, b.source_note,
   (select count(*) from public.products p where p.brand_id = b.id and p.is_available) as product_count,
   (select max(r.finished_at) from public.scrape_runs r
-     where r.brand_id = b.id and r.status in {published}) as last_updated
+     where r.brand_id = b.id and r.status in {published}) as last_updated,
+  (select r.status from public.scrape_runs r where r.brand_id = b.id
+     order by r.started_at desc limit 1) as last_run_status
 from public.brands b
 where b.is_active and not (b.legal_status = any(%(hidden)s))
 order by b.name
@@ -183,7 +185,7 @@ def get_product(conn: Conn, product_id: UUID, hidden: list[str]) -> list[dict[st
     statement = sql.SQL(
         """
         select
-          p.id, p.slug, p.name, p.category, p.kind, p.is_available, p.source_url as product_url,
+          p.id, p.slug, p.name, p.category, p.kind, p.is_available, p.source_url as product_url, p.image_url,
           b.slug as brand_slug, b.name as brand_name,
           v.id as variant_id, v.label, v.size_code, v.is_default, v.serving_g, v.attributes,
           n.basis, {values}, n.flags, n.source_url, n.valid_from

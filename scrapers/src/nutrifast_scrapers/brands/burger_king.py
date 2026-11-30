@@ -195,6 +195,9 @@ class BurgerKingScraper(BaseScraper):
                     "name": str(product["name"]),
                     "nutrition": list(product["nutrition"]),
                     "category_ids": membership.get(str(product["id"]), []),
+                    "image": str(product["image"])
+                    if str(product.get("image", "")).startswith("https://")
+                    else None,
                 }
             )
         if not records:
@@ -229,6 +232,8 @@ class BurgerKingScraper(BaseScraper):
                     external_id=record["id"],
                     serving_g=serving_g,
                     extra_attributes=extra,
+                    # BK's image CDN serves resized renditions with ?w=<width>.
+                    image_url=f"{record['image']}?w=512" if record.get("image") else None,
                 )
             )
         products, _warnings = group_items(items)

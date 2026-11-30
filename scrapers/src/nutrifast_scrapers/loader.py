@@ -293,6 +293,7 @@ class Loader:
             "category": product.category.value,
             "kind": product.kind.value,
             "source_url": product.source_url,
+            "image_url": product.image_url,
         }
         if product.external_id:
             # Renamed product: same brand id, new name/slug -> keep the same row.
@@ -301,6 +302,7 @@ class Loader:
                 update public.products set
                   slug = %(slug)s, name = %(name)s, name_normalized = %(name_normalized)s,
                   category = %(category)s, kind = %(kind)s, source_url = %(source_url)s,
+                  image_url = %(image_url)s,
                   last_seen_at = now(), missed_runs = 0, is_available = true
                 where brand_id = %(brand_id)s and external_id = %(external_id)s
                 returning id
@@ -312,13 +314,14 @@ class Loader:
         row = conn.execute(
             """
             insert into public.products
-              (brand_id, external_id, slug, name, name_normalized, category, kind, source_url)
+              (brand_id, external_id, slug, name, name_normalized, category, kind, source_url, image_url)
             values (%(brand_id)s, %(external_id)s, %(slug)s, %(name)s, %(name_normalized)s,
-                    %(category)s, %(kind)s, %(source_url)s)
+                    %(category)s, %(kind)s, %(source_url)s, %(image_url)s)
             on conflict (brand_id, slug) do update set
               external_id = coalesce(excluded.external_id, products.external_id),
               name = excluded.name, name_normalized = excluded.name_normalized,
               category = excluded.category, kind = excluded.kind, source_url = excluded.source_url,
+              image_url = excluded.image_url,
               last_seen_at = now(), missed_runs = 0, is_available = true
             returning id, (xmax = 0) as inserted
             """,

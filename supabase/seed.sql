@@ -1,4 +1,5 @@
 -- Local development seed: the 8 MVP brands with their legal status (docs/legal-matrix.md).
+-- source_note is shown to users for brands without data: keep it in plain French.
 -- In production the pipeline upserts brands from the scraper registry; this file only makes a
 -- fresh local database usable before phase 1.
 
@@ -15,17 +16,17 @@ values
    'Valeurs pour 100 g par taille x pâte dans changeSize(...). CGV : collecte interdite.'),
   ('five-guys', 'Five Guys', 'https://www.fiveguys.fr', 'pdf', 'go_reserve',
    array['energy_kcal', 'energy_kj', 'protein_g', 'carbs_g', 'sugars_g', 'fat_g', 'sat_fat_g', 'fiber_g', 'salt_g'],
-   'Guide nutritionnel PDF par composant. Crawl-delay 10. Autorisation écrite requise.'),
+   'Bientôt : en attente de l''autorisation écrite de l''enseigne.'),
   ('otacos', 'O''Tacos', 'https://o-tacos.com', 'pdf', 'go',
    array['energy_kcal', 'energy_kj', 'protein_g', 'carbs_g', 'sugars_g', 'fat_g', 'sat_fat_g', 'fiber_g', 'salt_g'],
-   'PDF composants pour 100 g, sans grammages. Ne pas utiliser otacos.com (parqué).'),
+   'Bientôt : l''enseigne publie ses valeurs par ingrédient, sans le poids des portions.'),
   ('subway', 'Subway', 'https://subwayfrance.fr', 'pdf', 'go',
    array['energy_kcal'],
-   'Affiche PDF : kcal + Nutri-Score seulement (15 cm). Ignorer __NEXT_DATA__.nutrients (faux).'),
+   'Bientôt : l''enseigne ne publie que les calories de ses recettes.'),
   ('mcdonalds', 'McDonald''s', 'https://www.mcdonalds.fr', 'manual', 'manual_only',
    array['energy_kcal', 'protein_g', 'carbs_g', 'fat_g'],
    'Site bloqué (DataDome). Saisie manuelle depuis la brochure nutritionnelle officielle.'),
   ('kfc', 'KFC', 'https://www.kfc.fr', 'manual', 'manual_only',
    array['energy_kcal', 'protein_g', 'carbs_g', 'fat_g'],
-   'Site inaccessible (Akamai). Saisie manuelle + demande de données.')
+   'Valeurs nutritionnelles non publiées en ligne par l''enseigne (vérifié le 30/11/2026).')
 on conflict (slug) do nothing;

@@ -189,4 +189,6 @@ class NormalizedProduct(BaseModel):
     category: Category = Category.AUTRE
     kind: ProductKind = ProductKind.ITEM
     source_url: str
+    image_url: str | None = None
+    """Image hosted by the brand (linked, never copied)."""
     variants: list[NormalizedVariant]

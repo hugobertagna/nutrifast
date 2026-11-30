@@ -18,6 +18,18 @@
             "title": "Is Stale",
             "type": "boolean"
           },
+          "last_run_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Outcome of the latest scrape run (success, blocked...)",
+            "title": "Last Run Status"
+          },
           "last_updated": {
             "anyOf": [
               {
@@ -49,6 +61,18 @@
           "slug": {
             "title": "Slug",
             "type": "string"
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the data comes from, or why it is missing",
+            "title": "Source Note"
           },
           "website": {
             "title": "Website",
@@ -231,6 +255,18 @@
           },
           "category": {
             "$ref": "#/components/schemas/Category"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Image hosted by the brand",
+            "title": "Image Url"
           },
           "is_default": {
             "title": "Is Default",
@@ -493,6 +529,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           },
           "is_available": {
             "title": "Is Available",

@@ -39,6 +39,8 @@ known-first-party = ["nutrifast_core", "nutrifast_scrapers", "nutrifast_api"]
 # Parsing tables intentionally contain typographic quotes, dashes and non-breaking spaces.
 "**/normalize/{names,numbers}.py" = ["RUF001"]
 "**/tests/test_normalize.py" = ["RUF001"]
+"**/brands/mcdonalds.py" = ["RUF001"]
+"**/tests/test_mcdonalds_dominos.py" = ["RUF001"]
 
 [tool.mypy]
 strict = true

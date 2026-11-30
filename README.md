@@ -2,7 +2,7 @@
 
 Valeurs nutritionnelles (calories, protéines, glucides, lipides, sucres, sel) des produits des chaînes de fast-food en France, relevées sur les sources officielles des enseignes.
 
-> **Statut : phase 2 (API en lecture seule).** Les données de Burger King et de Quick sont collectées et servies par l'API, en local uniquement : rien n'est publié tant que les réserves de la [matrice légale](docs/legal-matrix.md) ne sont pas levées. Le plan complet est dans [PLAN.md](PLAN.md).
+> **Statut : phase 3 (app web MVP).** McDonald's, Burger King et Quick sont collectés (388 produits), servis par l'API et consultables dans l'app web, en local uniquement : rien n'est publié tant que les réserves de la [matrice légale](docs/legal-matrix.md) ne sont pas levées. Le plan complet est dans [PLAN.md](PLAN.md).
 >
 > Valeurs indicatives, issues des informations publiées par chaque enseigne. Se référer à l'enseigne pour toute information officielle. NutriFast n'est affilié à aucune des enseignes citées.
 
@@ -63,7 +63,7 @@ npx supabase@3.4.0 db reset
 | Image Docker de l'API | `docker build -f services/api/Dockerfile -t nutrifast-api .` |
 | Test smoke du schéma | `psql "<DATABASE_URL>" -v ON_ERROR_STOP=1 -f supabase/tests/smoke.sql` |
 | App : types / lint | `cd apps/mobile && npm run typecheck && npm run lint` |
-| App : lancer | `cd apps/mobile && npx expo start` (puis `w` pour le web) |
+| App : lancer | `cd apps/mobile && npx expo start` puis http://localhost:8081 (l'API doit tourner sur le port 8000 ; autre adresse : `EXPO_PUBLIC_API_URL`) |
 
 La base locale Supabase écoute sur `postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
 
@@ -86,6 +86,9 @@ Le pipeline s'occupe du reste :
 |---|---|---|---|---|
 | Burger King | catalogue JSON embarqué dans une page `/produit/` + sitemap | 3 | 108 (134 variantes) | 268 (portion + 100 g) |
 | Quick | PDF « Déclaration nutritionnelle » (lien lu sur l'accueil) | 4 | 156 (186 variantes) | 368 (4 écartées par le contrôle qualité) |
+| McDonald's | brochure nutritionnelle officielle (PDF 38 Mo sur le CDN de McDonald's France ; le site est bloqué par DataDome et n'est jamais collecté) | 2 | 124 (158 variantes) | 316 |
+| Domino's | pages produit (`changeSize(...)`, valeurs pour 100 g) | ~90 | 0 : le site répond 403 à notre robot depuis le 30/11/2026, donc run `blocked` | – |
+| KFC | aucune : les valeurs nutritionnelles ne sont pas publiées en ligne (vérifié dans un navigateur) | – | 0 | – |
 
 Le client HTTP lit robots.txt (y compris le `Crawl-delay`), attend au moins 3 s entre deux requêtes vers un même hôte et s'identifie avec `NutriFastBot/0.1 (+https://github.com/hugobertagna/nutrifast)`. Ce user-agent se change avec la variable `NUTRIFAST_USER_AGENT`. Un blocage (403, challenge anti-bot) arrête le run en statut `blocked`, sans nouvel essai.
 
@@ -119,6 +122,10 @@ Variables d'environnement :
 
 > ⚠️ **Déploiement public : `NUTRIFAST_HIDDEN_LEGAL_STATUSES=go_reserve` est obligatoire** tant que Burger King, Quick, Domino's et Five Guys n'ont pas donné leur accord (voir la [matrice légale](docs/legal-matrix.md)). Derrière un reverse proxy, définissez `FORWARDED_ALLOW_IPS` pour que la limite par IP voie les vraies adresses clientes.
 
+## Images produits
+
+L'app affiche les photos hébergées par l'enseigne, par lien direct : rien n'est copié chez nous. La colonne `products.image_url` n'accepte que des URL `https`. Couverture actuelle : Burger King (108/108). Quick et McDonald's n'ont pas d'image ; une icône de catégorie s'affiche à la place. Les photos appartiennent aux enseignes : **`NUTRIFAST_SHOW_IMAGES=false` est obligatoire sur un déploiement public** tant qu'elles n'ont pas donné leur accord.
+
 ## Intégration continue
 
 `.github/workflows/ci.yml`, sur chaque PR et sur `main` :
@@ -137,7 +144,7 @@ Le projet respecte le robots.txt et les CGU de chaque site, limite son débit, s
 |---|---|---|
 | 0 | Repo, CI, base de données | fait |
 | 1 | Scrapers Burger King + Quick, pipeline, base remplie | fait |
-| 2 | API | fait (en validation ; déploiement en attente du choix d'hébergeur) |
-| 3 | App MVP | — |
+| 2 | API | fait (déploiement en attente du choix d'hébergeur) |
+| 3 | App MVP (web) | fait, en validation |
 | 4 | Toutes les enseignes, cron hebdo, monitoring | — |
 | 5 | Fonctionnalités V2 | — |

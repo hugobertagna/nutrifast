@@ -38,6 +38,7 @@ class Item:
     kind: ProductKind = ProductKind.ITEM
     serving_g: float | None = None
     extra_attributes: dict[str, str | int | float] = field(default_factory=dict)
+    image_url: str | None = None
 
 
 def _variant_sort_key(v: NormalizedVariant) -> tuple[int, float, str]:
@@ -82,9 +83,13 @@ def group_items(items: Iterable[Item]) -> tuple[list[NormalizedProduct], list[st
                 nutrition=item.nutrition,
             )
         ordered = sorted(variants.values(), key=_variant_sort_key)
-        default = next((v for v in ordered if v.size_code is SizeCode.M), ordered[0])
+        medium = [v for v in ordered if v.size_code is SizeCode.M]
+        default = next((v for v in medium if v.attributes.get("pate") == "Classique"), None) or (
+            medium[0] if medium else ordered[0]
+        )
         default.is_default = True
         first = members[0]
+        image_url = next((m.image_url for m in members if m.image_url), None)
         products.append(
             NormalizedProduct(
                 external_id=first.external_id if len(members) == 1 else None,
@@ -94,6 +99,7 @@ def group_items(items: Iterable[Item]) -> tuple[list[NormalizedProduct], list[st
                 category=first.category,
                 kind=first.kind,
                 source_url=first.source_url,
+                image_url=image_url,
                 variants=ordered,
             )
         )

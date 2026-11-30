@@ -55,6 +55,12 @@ class Brand(BrandRef):
     product_count: int
     published_fields: list[str]
     last_updated: datetime | None = Field(description="End of the last published scrape run")
+    source_note: str | None = Field(
+        default=None, description="Where the data comes from, or why it is missing"
+    )
+    last_run_status: str | None = Field(
+        default=None, description="Outcome of the latest scrape run (success, blocked...)"
+    )
     is_stale: bool = Field(description="True when the data is older than the staleness threshold")
 
 
@@ -71,6 +77,7 @@ class Item(BaseModel):
     category: Category
     brand: BrandRef
     serving_g: float | None
+    image_url: str | None = Field(default=None, description="Image hosted by the brand")
     nutrition: Nutrition
     protein_pct: float | None = Field(
         description="Share of energy from protein, in % (null under 50 kcal, where it is meaningless)"
@@ -108,6 +115,7 @@ class Product(BaseModel):
     kind: ProductKind
     is_available: bool
     brand: BrandRef
+    image_url: str | None = None
     variants: list[Variant]
     source: Source
     disclaimer: str = DISCLAIMER

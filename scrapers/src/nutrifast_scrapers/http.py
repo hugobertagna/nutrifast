@@ -10,7 +10,6 @@ import hashlib
 import logging
 import os
 import time
-import urllib.robotparser
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -18,6 +17,8 @@ from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
 import httpx
+
+from nutrifast_scrapers.robots import Robots
 
 log = logging.getLogger(__name__)
 
@@ -103,7 +104,7 @@ class PoliteHttpClient:
         self._sleep = sleep
         self._clock = clock
         self._last_request: dict[str, float] = {}
-        self._robots: dict[str, urllib.robotparser.RobotFileParser] = {}
+        self._robots: dict[str, Robots] = {}
         self.request_count = 0
         self._client = httpx.Client(
             headers={"User-Agent": self.user_agent, "Accept-Language": "fr-FR,fr;q=0.9"},
@@ -126,25 +127,24 @@ class PoliteHttpClient:
 
     # -- robots.txt -------------------------------------------------------------------------
 
-    def _robots_for(self, origin: str) -> urllib.robotparser.RobotFileParser:
+    def _robots_for(self, origin: str) -> Robots:
         if origin in self._robots:
             return self._robots[origin]
-        parser = urllib.robotparser.RobotFileParser()
         url = f"{origin}/robots.txt"
         response = self._send(url)
         if _has_challenge_marker(response):
             # robots.txt hidden behind an anti-bot wall: rules unknown, so nothing is allowed.
-            parser.parse(["User-agent: *", "Disallow: /"])
+            robots = Robots.deny_all()
         elif 400 <= response.status_code < 500:
             # No robots.txt (plain 4xx, e.g. a static bucket answering 403): everything allowed
             # (RFC 9309 §2.3.1.3). The document requests themselves still fail on 403.
-            parser.parse([])
+            robots = Robots.allow_all()
         elif response.status_code >= 500:
             raise FetchError(f"robots.txt unavailable ({response.status_code}) for {origin}")
         else:
-            parser.parse(response.text.splitlines())
-        self._robots[origin] = parser
-        return parser
+            robots = Robots.parse(response.text)
+        self._robots[origin] = robots
+        return robots
 
     def crawl_delay(self, url: str) -> float:
         """Effective delay between two requests to the host of ``url``."""

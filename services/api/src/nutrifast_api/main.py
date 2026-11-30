@@ -104,6 +104,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             product_count=int(row["product_count"]),
             published_fields=list(row["published_fields"]),
             last_updated=last,
+            source_note=row["source_note"],
+            last_run_status=row["last_run_status"],
             is_stale=stale,
         )
 
@@ -120,6 +122,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 category=r["category"],
                 brand=BrandRef(slug=r["brand_slug"], name=r["brand_name"]),
                 serving_g=float(r["serving_g"]) if r["serving_g"] is not None else None,
+                image_url=r["image_url"] if settings.show_images else None,
                 nutrition=_nutrition(r),
                 protein_pct=float(r["protein_pct"]) if r["protein_pct"] is not None else None,
                 source=Source(url=r["source_url"], measured_at=r["measured_at"]),
@@ -266,6 +269,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             kind=first["kind"],
             is_available=first["is_available"],
             brand=BrandRef(slug=first["brand_slug"], name=first["brand_name"]),
+            image_url=first["image_url"] if settings.show_images else None,
             variants=[v for v in variants.values() if v.nutrition],
             source=Source(
                 url=next((r["source_url"] for r in rows if r["source_url"]), first["product_url"]),

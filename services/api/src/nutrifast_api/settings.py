@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 120
     cache_max_age_s: int = 300
     stale_after_days: int = 21
+    show_images: bool = True
+    """Brand-hosted product images; set NUTRIFAST_SHOW_IMAGES=false on public deployments."""
     pool_max_size: int = 10
 
     @field_validator("hidden_legal_statuses", "cors_origins", mode="before")

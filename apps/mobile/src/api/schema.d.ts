@@ -187,6 +187,11 @@ export interface components {
              */
             is_stale: boolean;
             /**
+             * Last Run Status
+             * @description Outcome of the latest scrape run (success, blocked...)
+             */
+            last_run_status?: string | null;
+            /**
              * Last Updated
              * @description End of the last published scrape run
              */
@@ -199,6 +204,11 @@ export interface components {
             published_fields: string[];
             /** Slug */
             slug: string;
+            /**
+             * Source Note
+             * @description Where the data comes from, or why it is missing
+             */
+            source_note?: string | null;
             /** Website */
             website: string;
         };
@@ -280,6 +290,11 @@ export interface components {
         Item: {
             brand: components["schemas"]["BrandRef"];
             category: components["schemas"]["Category"];
+            /**
+             * Image Url
+             * @description Image hosted by the brand
+             */
+            image_url?: string | null;
             /** Is Default */
             is_default: boolean;
             nutrition: components["schemas"]["Nutrition"];
@@ -370,6 +385,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Image Url */
+            image_url?: string | null;
             /** Is Available */
             is_available: boolean;
             kind: components["schemas"]["ProductKind"];
