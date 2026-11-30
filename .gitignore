@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node / Expo
+node_modules/
+.expo/
+web-build/
+dist-web/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Scraper raw snapshots (stored in Supabase Storage, not git)
+snapshots/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
