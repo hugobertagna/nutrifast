@@ -61,6 +61,13 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f supabase/seed.sql
       - name: Smoke test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/smoke.sql
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Loader tests (history, circuit breaker)
+        run: |
+          uv sync --all-packages --locked
+          uv run pytest -m db
 
   mobile:
     name: Mobile (types, lint)

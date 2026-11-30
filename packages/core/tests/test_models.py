@@ -25,9 +25,7 @@ MIGRATIONS = Path(__file__).resolve().parents[3] / "supabase" / "migrations"
 def _check_values(constraint: str) -> set[str]:
     """Extract the allowed values of a named CHECK ... IN (...) constraint from the migrations."""
     sql = "\n".join(p.read_text(encoding="utf-8") for p in sorted(MIGRATIONS.glob("*.sql")))
-    match = re.search(
-        rf"constraint\s+{constraint}\s+check\s*\(\s*\w+\s+in\s*\(([^)]*)\)", sql, re.IGNORECASE
-    )
+    match = re.search(rf"constraint\s+{constraint}\s+check\s*\(\s*\w+\s+in\s*\(([^)]*)\)", sql, re.IGNORECASE)
     assert match, f"constraint {constraint} not found in migrations"
     return set(re.findall(r"'([^']+)'", match.group(1)))
 

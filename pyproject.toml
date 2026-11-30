@@ -8,11 +8,12 @@ dev = [
   "mypy>=1.13",
   "pytest>=8.3",
   "pytest-cov>=6.0",
+  "respx>=0.23.1",
   "ruff>=0.8",
 ]
 
 [tool.ruff]
-line-length = 100
+line-length = 110
 target-version = "py312"
 extend-exclude = ["apps"]
 
@@ -35,6 +36,9 @@ known-first-party = ["nutrifast_core", "nutrifast_scrapers", "nutrifast_api"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["D"]
+# Parsing tables intentionally contain typographic quotes, dashes and non-breaking spaces.
+"**/normalize/{names,numbers}.py" = ["RUF001"]
+"**/tests/test_normalize.py" = ["RUF001"]
 
 [tool.mypy]
 strict = true

@@ -34,3 +34,6 @@ snapshots/
 Thumbs.db
 .idea/
 .vscode/
+
+# Raw brand documents recorded by `nutri record` (not redistributed: public repo)
+scrapers/tests/fixtures/*/recorded/

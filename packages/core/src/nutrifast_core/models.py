@@ -147,7 +147,46 @@ class NutritionValues(BaseModel):
     sat_fat_g: float | None = _NonNegative
     fiber_g: float | None = _NonNegative
     salt_g: float | None = _NonNegative
+    flags: dict[str, list[str]] = Field(default_factory=dict)
+    """Per-field markers, e.g. ``{"derived": ["energy_kj"], "lt_bound": ["fat_g"]}``."""
+
+    def get(self, field: NutritionField) -> float | None:
+        """Return the value of one nutrition field."""
+        value: float | None = getattr(self, field.value)
+        return value
 
     def missing(self, required: frozenset[NutritionField]) -> set[NutritionField]:
         """Return the required fields that have no value."""
-        return {f for f in required if getattr(self, f.value) is None}
+        return {f for f in required if self.get(f) is None}
+
+    def has_any_value(self) -> bool:
+        """Whether at least one nutrition field is filled."""
+        return any(self.get(f) is not None for f in NutritionField)
+
+
+class NormalizedVariant(BaseModel):
+    """One sellable size/version of a product, with its nutrition values per basis."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    label: str
+    size_code: SizeCode = SizeCode.NA
+    attributes: dict[str, str | int | float] = Field(default_factory=dict)
+    serving_g: float | None = Field(default=None, gt=0)
+    is_default: bool = False
+    nutrition: list[NutritionValues]
+
+
+class NormalizedProduct(BaseModel):
+    """Brand-agnostic product, output of ``BaseScraper.normalize()``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    external_id: str | None = None
+    name: str
+    name_normalized: str
+    slug: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    category: Category = Category.AUTRE
+    kind: ProductKind = ProductKind.ITEM
+    source_url: str
+    variants: list[NormalizedVariant]
