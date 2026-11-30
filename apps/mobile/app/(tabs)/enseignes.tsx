@@ -60,10 +60,32 @@ export default function BrandsScreen() {
         <Column style={styles.grid}>
           {brands.isPending ? <ActivityIndicator color={colors.ink} /> : null}
           {brands.isError ? <Message title="Données indisponibles" body={(brands.error as Error).message} /> : null}
-          {sorted.map((b) => (
-            <BrandCard key={b.slug} brand={b} />
-          ))}
+          {sorted
+            .filter((b) => b.product_count > 0)
+            .map((b) => (
+              <BrandCard key={b.slug} brand={b} />
+            ))}
         </Column>
+        {sorted.some((b) => b.product_count === 0) ? (
+          <Column style={{ marginTop: space.xxl, gap: space.xs }}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Sans valeurs disponibles
+            </Text>
+            <Text style={styles.subtitle}>
+              Enseignes vérifiées qui ne publient pas leurs valeurs nutritionnelles en ligne, ou pas encore intégrées.
+            </Text>
+            <View style={styles.list}>
+              {sorted
+                .filter((b) => b.product_count === 0)
+                .map((b) => (
+                  <View key={b.slug} style={styles.listRow}>
+                    <Text style={styles.listName}>{b.name}</Text>
+                    <Text style={styles.listNote}>{status(b).text}</Text>
+                  </View>
+                ))}
+            </View>
+          </Column>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -81,4 +103,16 @@ const styles = StyleSheet.create({
   count: { fontFamily: fonts.display, fontSize: 40, lineHeight: 42, color: colors.ink },
   countLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.inkSoft, textAlign: 'right' },
   status: { fontFamily: fonts.body, fontSize: 13, color: colors.low, marginTop: 'auto', paddingTop: space.md },
+  sectionTitle: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
+  list: { marginTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
+  listRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    paddingVertical: space.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  listName: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink, minWidth: 170 },
+  listNote: { flex: 1, minWidth: 220, fontFamily: fonts.body, fontSize: 14, color: colors.inkSoft },
 });

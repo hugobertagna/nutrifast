@@ -86,7 +86,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   petit_dejeuner: 'Petit-déjeuner',
   enfant: 'Enfant',
   composant: 'Composants',
-  autre: 'Autres',
+  autre: 'Plats & autres',
 };
 
 export const CATEGORY_EMOJI: Record<Category, string> = {
