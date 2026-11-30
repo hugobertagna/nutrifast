@@ -35,7 +35,7 @@ ignore = ["D100", "D104", "D203", "D213"]
 known-first-party = ["nutrifast_core", "nutrifast_scrapers", "nutrifast_api"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["D"]
+"**/tests/**" = ["D", "E501"]
 # Parsing tables intentionally contain typographic quotes, dashes and non-breaking spaces.
 "**/normalize/{names,numbers}.py" = ["RUF001"]
 "**/tests/test_normalize.py" = ["RUF001"]

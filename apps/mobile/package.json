@@ -6,6 +6,7 @@
     "@expo/metro-runtime": "~58.0.17",
     "expo": "~58.1.0",
     "expo-status-bar": "~58.0.5",
+    "openapi-fetch": "^0.13.8",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
@@ -23,7 +24,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "gen:api": "npx --yes openapi-typescript@7.13.0 ../../services/api/openapi.json -o src/api/schema.d.ts"
   },
   "private": true
 }

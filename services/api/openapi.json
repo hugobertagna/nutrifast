@@ -1,0 +1,1270 @@
+{
+  "components": {
+    "schemas": {
+      "Basis": {
+        "description": "Reference quantity the nutrition values are expressed for.",
+        "enum": [
+          "per_serving",
+          "per_100g"
+        ],
+        "title": "Basis",
+        "type": "string"
+      },
+      "Brand": {
+        "description": "A brand and the freshness of its data.",
+        "properties": {
+          "is_stale": {
+            "description": "True when the data is older than the staleness threshold",
+            "title": "Is Stale",
+            "type": "boolean"
+          },
+          "last_updated": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "End of the last published scrape run",
+            "title": "Last Updated"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "product_count": {
+            "title": "Product Count",
+            "type": "integer"
+          },
+          "published_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Published Fields",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "website": {
+            "title": "Website",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "website",
+          "product_count",
+          "published_fields",
+          "last_updated",
+          "is_stale"
+        ],
+        "title": "Brand",
+        "type": "object"
+      },
+      "BrandRef": {
+        "description": "Brand summary embedded in product responses.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "BrandRef",
+        "type": "object"
+      },
+      "Category": {
+        "description": "Closed list of product categories (PLAN.md §6.3).",
+        "enum": [
+          "burger",
+          "sandwich_wrap",
+          "poulet",
+          "tacos",
+          "pizza",
+          "salade",
+          "accompagnement",
+          "sauce",
+          "boisson_froide",
+          "boisson_chaude",
+          "dessert",
+          "glace",
+          "petit_dejeuner",
+          "enfant",
+          "composant",
+          "autre"
+        ],
+        "title": "Category",
+        "type": "string"
+      },
+      "CategoryCount": {
+        "description": "Number of available products in a category.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "product_count": {
+            "title": "Product Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "product_count"
+        ],
+        "title": "CategoryCount",
+        "type": "object"
+      },
+      "Freshness": {
+        "description": "Data freshness for every brand.",
+        "properties": {
+          "brands": {
+            "items": {
+              "$ref": "#/components/schemas/Brand"
+            },
+            "title": "Brands",
+            "type": "array"
+          },
+          "disclaimer": {
+            "default": "Valeurs indicatives, issues des informations publiées par l'enseigne. Les recettes peuvent varier. Se référer à l'enseigne pour toute information officielle, notamment sur les allergènes.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "stale_after_days": {
+            "title": "Stale After Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stale_after_days",
+          "brands"
+        ],
+        "title": "Freshness",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "description": "Health check payload.",
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "HistoryEntry": {
+        "description": "A past or current value set of a variant.",
+        "properties": {
+          "nutrition": {
+            "$ref": "#/components/schemas/Nutrition"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "variant_label": {
+            "title": "Variant Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_label",
+          "nutrition",
+          "valid_from",
+          "valid_to"
+        ],
+        "title": "HistoryEntry",
+        "type": "object"
+      },
+      "Item": {
+        "description": "A search/list result: one variant of a product with its nutrition on the requested basis.",
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/BrandRef"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/Nutrition"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "product_slug": {
+            "title": "Product Slug",
+            "type": "string"
+          },
+          "protein_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of energy from protein, in % (null under 50 kcal, where it is meaningless)",
+            "title": "Protein Pct"
+          },
+          "serving_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serving G"
+          },
+          "size_code": {
+            "$ref": "#/components/schemas/SizeCode"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          },
+          "variant_label": {
+            "title": "Variant Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "product_slug",
+          "product_name",
+          "variant_id",
+          "variant_label",
+          "size_code",
+          "is_default",
+          "category",
+          "brand",
+          "serving_g",
+          "nutrition",
+          "protein_pct",
+          "source"
+        ],
+        "title": "Item",
+        "type": "object"
+      },
+      "Nutrition": {
+        "description": "Current nutrition values of a variant for one basis.",
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/Basis"
+          },
+          "carbs_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs G"
+          },
+          "energy_kcal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Kcal"
+          },
+          "energy_kj": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Kj"
+          },
+          "fat_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat G"
+          },
+          "fiber_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiber G"
+          },
+          "flags": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "e.g. {\"derived\": [\"energy_kj\"], \"lt_bound\": [\"fat_g\"]}",
+            "title": "Flags",
+            "type": "object"
+          },
+          "protein_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein G"
+          },
+          "salt_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salt G"
+          },
+          "sat_fat_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sat Fat G"
+          },
+          "sugars_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sugars G"
+          }
+        },
+        "required": [
+          "basis",
+          "energy_kcal",
+          "energy_kj",
+          "protein_g",
+          "carbs_g",
+          "sugars_g",
+          "fat_g",
+          "sat_fat_g",
+          "fiber_g",
+          "salt_g"
+        ],
+        "title": "Nutrition",
+        "type": "object"
+      },
+      "Page": {
+        "description": "A page of results. Pass ``next_cursor`` back as ``cursor`` to get the next page.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "next_cursor"
+        ],
+        "title": "Page",
+        "type": "object"
+      },
+      "Product": {
+        "description": "Full product sheet.",
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/BrandRef"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "disclaimer": {
+            "default": "Valeurs indicatives, issues des informations publiées par l'enseigne. Les recettes peuvent varier. Se référer à l'enseigne pour toute information officielle, notamment sur les allergènes.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_available": {
+            "title": "Is Available",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProductKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/Variant"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "category",
+          "kind",
+          "is_available",
+          "brand",
+          "variants",
+          "source"
+        ],
+        "title": "Product",
+        "type": "object"
+      },
+      "ProductKind": {
+        "description": "Whether a product is sold as is, is a building block, or is a bundle.",
+        "enum": [
+          "item",
+          "component",
+          "menu"
+        ],
+        "title": "ProductKind",
+        "type": "string"
+      },
+      "SizeCode": {
+        "description": "Normalized size of a product variant (``NA`` when the brand has no sizes).",
+        "enum": [
+          "XS",
+          "S",
+          "M",
+          "L",
+          "XL",
+          "NA"
+        ],
+        "title": "SizeCode",
+        "type": "string"
+      },
+      "SortOrder": {
+        "description": "Sort orders accepted by the search endpoint.",
+        "enum": [
+          "relevance",
+          "kcal_asc",
+          "kcal_desc",
+          "protein_desc",
+          "protein_ratio_desc",
+          "name_asc"
+        ],
+        "title": "SortOrder",
+        "type": "string"
+      },
+      "Source": {
+        "description": "Where and when the values were read.",
+        "properties": {
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "measured_at"
+        ],
+        "title": "Source",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Variant": {
+        "description": "A size/version of a product with its current values per basis.",
+        "properties": {
+          "attributes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Attributes",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "nutrition": {
+            "items": {
+              "$ref": "#/components/schemas/Nutrition"
+            },
+            "title": "Nutrition",
+            "type": "array"
+          },
+          "serving_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serving G"
+          },
+          "size_code": {
+            "$ref": "#/components/schemas/SizeCode"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "size_code",
+          "is_default",
+          "serving_g",
+          "attributes",
+          "nutrition"
+        ],
+        "title": "Variant",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Valeurs nutritionnelles indicatives des produits des fast-foods en France, relevées sur les sources officielles des enseignes. Lecture seule.",
+    "title": "NutriFast API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/brands": {
+      "get": {
+        "description": "List brands with their number of products and the date of their last update.",
+        "operationId": "brands_brands_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Brand"
+                  },
+                  "title": "Response Brands Brands Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Brands",
+        "tags": [
+          "brands"
+        ]
+      }
+    },
+    "/brands/{slug}/products": {
+      "get": {
+        "description": "Products of a brand (default variant of each product), optionally for one category.",
+        "operationId": "brand_products_brands__slug__products_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Category"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "basis",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Basis",
+              "default": "per_serving"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "name_asc"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Brand Products",
+        "tags": [
+          "brands"
+        ]
+      }
+    },
+    "/categories": {
+      "get": {
+        "description": "Count available products per category, optionally for one brand.",
+        "operationId": "categories_categories_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryCount"
+                  },
+                  "title": "Response Categories Categories Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Categories",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Liveness probe (does not touch the database).",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/meta/freshness": {
+      "get": {
+        "description": "Last update of every brand and the disclaimer to display.",
+        "operationId": "freshness_meta_freshness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Freshness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Freshness",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/products/{product_id}": {
+      "get": {
+        "description": "Full product sheet: variants, current values per basis, source and date.",
+        "operationId": "product_products__product_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Product",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/products/{product_id}/history": {
+      "get": {
+        "description": "Every value set of the product's variants, newest first (changes over time).",
+        "operationId": "history_products__product_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntry"
+                  },
+                  "title": "Response History Products  Product Id  History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "History",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/search": {
+      "get": {
+        "description": "Search variants with filters. Values are compared on the requested ``basis``.\n\nWithout ``q``, ``relevance`` falls back to alphabetical order.",
+        "operationId": "search_search_get",
+        "parameters": [
+          {
+            "description": "Texte libre, tolérant aux fautes",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Texte libre, tolérant aux fautes",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Slug(s) d'enseigne",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug(s) d'enseigne",
+              "title": "Brand"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "basis",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Basis",
+              "default": "per_serving"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_kcal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Kcal"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_protein_g",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Protein G"
+            }
+          },
+          {
+            "description": "Part minimale de l'énergie venant des protéines (%)",
+            "in": "query",
+            "name": "min_protein_pct",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Part minimale de l'énergie venant des protéines (%)",
+              "title": "Min Protein Pct"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_sugars_g",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Sugars G"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_salt_g",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Salt G"
+            }
+          },
+          {
+            "description": "Une ligne par produit (variante par défaut)",
+            "in": "query",
+            "name": "default_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Une ligne par produit (variante par défaut)",
+              "title": "Default Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "relevance"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search",
+        "tags": [
+          "products"
+        ]
+      }
+    }
+  }
+}
