@@ -26,8 +26,7 @@ def render() -> str:
 
 def main() -> int:
     """Write the OpenAPI document next to the API package."""
-    OPENAPI_PATH.write_text(render(), encoding="utf-8", newline="
-")
+    OPENAPI_PATH.write_text(render(), encoding="utf-8", newline="\n")
     print(f"wrote {OPENAPI_PATH}", file=sys.stderr)
     return 0
 
