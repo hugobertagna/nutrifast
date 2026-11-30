@@ -101,7 +101,91 @@ On garde **A + le snapshot de C**, qui servira au mode hors ligne en V2.
 
 ## 3. Analyse par enseigne
 
-<!-- SECTION 3 : en cours de vérification -->
+> Vérifié le **2026-11-30** : sites ouverts avec un UA identifiable, robots.txt lu en premier, moins de 15 requêtes par site, aucune protection contournée.
+> URLs marquées ✅ = ouvertes et contenu vu ; ⚠️ = vues dans le HTML/JS ou archive, pas ouvertes.
+> Open Food Facts était en panne (503) pendant toute la vérification : la couverture n'a pas pu être chiffrée, mais elle paraît quasi nulle pour la restauration (quelques fiches isolées).
+
+### 3.1 Synthèse
+
+| Enseigne | Source réelle | Champs | Base | Produits | Anti-bot | Difficulté | Verdict MVP |
+|---|---|---|---|---|---|---|---|
+| **Burger King** | HTML Next.js SSR + **JSON-LD** `NutritionInformation` | kcal, L, AGS, P, G, sucres, sel (pas kJ ni fibres) | portion + 100 g | ~134 produits + 62 menus | Akamai, pas de challenge | 🟢 facile | ✅ scraper auto |
+| **Quick** | **PDF** texte (URL lue dans `__NEXT_DATA__`) | complets (fibres en portion seulement) | portion + 100 g | ~128 lignes | CloudFront, RAS | 🟢 facile | ✅ scraper auto |
+| **Domino's** | HTML SSR (ASP.NET), JSON dans `onclick="changeSize(...)"` | complets | **100 g seulement**, pas de poids | ~85 produits / ~350 variantes | Akamai, pas de challenge sur www | 🟢 facile | ✅ scraper auto |
+| **Five Guys** | **PDF** (URL datée sur la page nutrition) | complets | portion + 100 g | ~67 lignes (≈45 composants) | Cloudflare, RAS | 🟡 moyenne | ⏸️ après autorisation écrite |
+| **O'Tacos** | **PDF** (URL versionnée, lien dans le menu) | complets | **100 g, par composant**, pas de grammages | ~119 lignes | Cloudflare, RAS | 🟡 moyenne | ✅ composants seulement |
+| **Subway** | **PDF** affiche A2 | **kcal + Nutri-Score seulement** | portion (15 cm) | ~26 recettes | aucun | 🟢 tech. / 🔴 données | ⚠️ kcal seuls |
+| **McDonald's** | site **bloqué** (403 DataDome, y compris robots.txt) ; brochure PDF officielle sur CDN | à confirmer dans la brochure | portion + 100 g (ancien PDF) | ~110 (non vérifié) | DataDome | 🔴 difficile | ✋ manuel depuis PDF |
+| **KFC** | SPA Angular → API `api.kfc.fr/content/nutrition` ; **aucune réponse** (Akamai) | non vus | ? | ~100 (estimation) | Akamai, timeouts | 🔴 difficile | ✋ manuel / partenariat |
+
+### 3.2 Détail par enseigne
+
+#### Burger King — burgerking.fr
+- **Sources** : fiches `https://www.burgerking.fr/produit/<slug>` ✅ (ex. `/produit/hamburger`), menus `/menu/<slug>` ✅, inventaire `https://www.burgerking.fr/sitemap.xml` ✅. Le PDF sur Azure Blob ne contient que les allergènes.
+- **Format** : Next.js App Router pré-rendu. Le JSON-LD donne les valeurs **par portion**, avec le **sodium**. Le tableau HTML donne la portion **et les 100 g**, avec le **sel**. Les deux sont cohérents : sel = sodium × 2,5. Pages lourdes (~1,9 Mo).
+- **Variantes** : chaque taille est une URL distincte (`moyen-frites`, `grd-frites`) → regroupement par regex (§6.2). Les menus affichent un total de la composition par défaut : on les ignore au MVP.
+- **robots.txt** : un seul Disallow (`/page/confirmation-reclamation`). `/produit/` et `/menu/` sont autorisés.
+- **CGV** (`/page/cgv` ✅) : *« Toute reproduction, représentation, diffusion, utilisation […] de tout ou partie du Site […] est strictement interdite »*.
+- **Stratégie** : sitemap → filtrer `/produit/` → httpx (1 req / 3 s, soit ~7 min par run) → JSON-LD via `extruct` + tableau HTML pour les 100 g. kJ dérivés. Plan B si Akamai finit par bloquer : statut `blocked`, puis saisie manuelle.
+
+#### Quick — quick.fr (Quick France, éditeur QUICK GESTION)
+- **Sources** : PDF « Déclaration nutritionnelle », valable dès le 10/11/2026 ✅ (`assets.quick.fr/Decl_Nut_QUICK_TF_11_2026_…pdf`, 3 pages). Page `https://www.quick.fr/produits` ✅. API JSON ⚠️ `/api/category/v2/{slug}/products` et `/api/product/v2/{id}`, autorisée par robots.txt (`Allow: /api/*`) mais pas encore testée.
+- **Format** : PDF texte propre, colonnes fixes. Son URL change à chaque version, mais elle est publiée dans le champ `nutritional_values` du `__NEXT_DATA__` de `/produits`.
+- **Variantes** : frites petite/moyenne/grande, softs 200/350/500 ml, sauces. Les menus ne sont pas agrégés.
+- **robots.txt** : `Disallow: /api`, `Allow: /api/*`, `/download/*`, `/order`, `/admin`. Le sitemap déclaré renvoie 500.
+- **Mentions légales / CGU** (`/mentions-legales` ✅) : *« toute utilisation effectuée à des fins commerciales ou à toute autre fin de tout ou partie du Site […] est strictement interdite »*.
+- **Stratégie** : 2 requêtes par run (page → PDF), pdfplumber avec des colonnes calées sur l'en-tête. On compare le hash du PDF : s'il n'a pas changé, rien à faire. En phase 4, évaluer l'API JSON (données par produit, plus robuste qu'un PDF).
+
+#### Domino's — dominos.fr
+- **Sources** : fiches `https://www.dominos.fr/la-carte-pizza/<slug>` ✅ (ex. `4-fromages-p4fr`), sitemap `https://www.dominos.fr/sitemap.aspx` ✅ (1 216 URL). Le PDF Nutri-Score ne contient que des lettres et n'est plus à jour.
+- **Format** : chaque variante est sérialisée dans `changeSize('Medium : 28cm Classique','265 kcal','1110 kj',{"Fat":…,"Salt":…},'100g', …)` → regex + `json.loads`.
+- **Variantes** : **taille × pâte** (ex. 4 Fromages : 10 variantes de Medium 28 cm à XL 40 cm) → `size_code` + `attributes.pate`.
+- **Base** : **100 g uniquement, sans poids** : impossible de calculer une part ou une pizza. L'app affichera clairement « pour 100 g » pour Domino's.
+- **robots.txt** : `Disallow:` vide, tout est autorisé. Le site de commande `commande.dominos.fr` (403 Akamai) est **hors périmètre**.
+- **CGV** (`/dominos-pizza/conditions-generales-de-vente/` ✅) : *« Il est formellement interdit de collecter, utiliser, copier… reproduire… les éléments figurant sur le Site, notamment à des fins commerciales. »*
+- **Stratégie** : sitemap → `/la-carte-*` → httpx → regex. Environ 85 requêtes par run (~5 min).
+
+#### Five Guys — fiveguys.fr
+- **Sources** : page `https://www.fiveguys.fr/informations-nutritionnelles-et-allergies/` ✅ → PDF « Guide nutritionnel — France métropolitaine » ✅ (`/wp-content/uploads/sites/32/2026/09/FGFR_FOH_allergen_ingredient_nutrition_…pdf`, 6 pages, 10,7 Mo).
+- **Format** : PDF texte. Les pages 5–6 sont des tableaux ; le bloc burgers est en colonnes et mélange « , » et « . » comme séparateur décimal → extraction **par coordonnées**.
+- **Granularité** : **par composant** (pains, steak, bacon, chaque topping) **et** par produit de base (Hamburger, Little, avec cheese/bacon), frites en 5 tailles, ingrédients de shakes. C'est le modèle idéal pour le composeur V2.
+- **robots.txt** : tout est autorisé, mais **`Crawl-delay: 10`** (notre client poli doit appliquer le max(min_delay, crawl-delay)).
+- **CGU** (`/legal/` §3.5 ✅) : *« aucune partie de ce Site ne peut être reproduite ou stockée sur un autre site web […] sans notre autorisation écrite préalable »*.
+- **Stratégie** : 2 requêtes par run (page → PDF daté). Le scraper est techniquement simple, mais **la publication attend une autorisation écrite**.
+
+#### O'Tacos — o-tacos.com (⚠️ `otacos.com` est un domaine parqué)
+- **Sources** : PDF « Valeurs nutritionnelles » v12 du 03/06/2026 ✅, hébergé sur Cloudflare R2, lien dans le menu de `https://o-tacos.com/fr`. Les pages produit n'ont aucune valeur (`"nutritional-values": []`).
+- **Format** : PDF texte, mais les cellules sur plusieurs lignes décalent libellés et valeurs (ex. « SALADE 400 kcal ») → extraction par coordonnées obligatoire, validation manuelle à chaque nouvelle version. Une incohérence est probablement dans la source elle-même (« Vanilla Pecan 1195 kJ / 913 kcal ») ; le contrôle kJ/kcal la signalera.
+- **Granularité** : **composants pour 100 g** (tortillas, viandes, sauces, frites, fromages, desserts, boissons). **Aucun grammage par taille M/L/XL** : impossible de calculer un tacos composé.
+- **robots.txt** (géré par Cloudflare) : `Allow: /`, `Content-Signal: search=yes, ai-train=no, use=reference`, robots d'IA bloqués (GPTBot, ClaudeBot…). Notre bot n'est pas un robot d'entraînement d'IA, et un usage « référence » (citer la source) est cohérent avec le signal. L'UA du bot ne doit pas usurper un robot listé.
+- **Mentions légales** ✅ : aucune clause d'extraction, pas de page CGU trouvée.
+- **Stratégie** : page d'accueil → lien PDF → hash → pdfplumber par coordonnées + revue humaine. Au MVP, on affiche les composants « pour 100 g » (catégorie `composant`), sans tacos fini. Demander les grammages à l'enseigne.
+
+#### Subway — subwayfrance.fr (le site FR n'est pas sur subway.com)
+- **Sources** : PDF « Nutri-Score / allergènes », affiche A2, novembre 2026 ✅ (`sasubwaystrapiprod.blob.core.windows.net/…/A2_NUTRISCORE_ALLERGENNES_NOVEMBRE_2026_…pdf`). Son lien est dans le footer. L'ancien lien depuis `/notre-demarche-qualite-et-nutrition` renvoie 404.
+- **Piège** : le `__NEXT_DATA__` de `/menu` contient un champ `nutrients` rempli pour 5 produits sur 92 seulement, avec des **valeurs fausses** (250 kcal au lieu de 350 dans le PDF) → **ne jamais l'utiliser**.
+- **Champs** : **kcal + Nutri-Score par recette (15 cm)**. Le 30 cm est indiqué par la mention « doubler les kcal ». Ni protéines, ni glucides, ni lipides, ni sel. Les données UK/US ne valent pas pour la France.
+- **robots.txt** : `Allow: /`, `Disallow: /*?*=`. **CGU** : aucune trouvée.
+- **Stratégie** : `__NEXT_DATA__` (lien du PDF uniquement) → pdfplumber. Les produits sont publiés avec `completeness = kcal_only` et l'avertissement « valeurs partielles publiées par l'enseigne ». Pas de composeur.
+
+#### McDonald's — mcdonalds.fr
+- **Site** : **403 DataDome sur toutes les URL, robots.txt compris.** Sans robots.txt lisible ni accès normal, **aucun scraping du site**.
+- **Source alternative** : brochure nutritionnelle 2025 officielle sur le CDN Contentstack de McDonald's France ✅ (`eu-assets.contentstack.com/…/Web_Accessible_Brochure_Nut_McDo_2025_Digitale_complete.pdf`, **38 Mo**, mise en page Illustrator avec une partie du texte encodée en glyphes → extraction difficile).
+- **Stratégie** : **plan B manuel assisté**. Un humain télécharge la brochure (une fois, à chaque nouvelle édition), un script local tente l'extraction et l'humain valide → `source_kind = manual`. Le téléchargement des 38 Mo se fera avec ton accord, en phase 4. En parallèle, demande de données à McDonald's France.
+
+#### KFC — kfc.fr
+- **Site** : SPA Angular. D'après le bundle JS archivé (Wayback, 25/10/2026) ⚠️, les valeurs viennent de `https://api.kfc.fr/content/nutrition`. **www, static et api ne répondent pas** à un client automatisé (Akamai, timeouts) → refus, pas d'insistance.
+- **robots.txt** (archive de mai 2026) : aucun Disallow. **CGU** : routes connues, contenu non lu.
+- **Stratégie** : **hors scraping automatique**. Saisie manuelle des ~30 produits phares depuis le site ou l'appli dans un vrai navigateur, avec la date de relevé, **et** demande officielle de données à KFC France. Ne pas utiliser d'agrégateur tiers (nutriscan mélange FR/US).
+
+### 3.3 Conséquences sur le plan
+
+1. **Phase 1 = Burger King (HTML/JSON-LD) + Quick (PDF)** : deux types de source différents, des données complètes par produit fini (le modèle du MVP), et peu de requêtes. Five Guys est techniquement aussi simple, mais ses CGU exigent une autorisation écrite et ses données par composant servent surtout la V2.
+2. **Complétude variable** : le schéma accepte des champs nuls, et chaque enseigne déclare ses champs publiés (`published_fields`). Les contrôles « champs requis » s'appliquent à ces champs-là, pas à une liste fixe (Subway = kcal seuls).
+3. **Base 100 g sans poids** (Domino's, O'Tacos) : l'app doit afficher clairement la base. Les filtres « kcal max » n'ont de sens que sur une même base, donc on filtre par base ou on exclut ces produits du filtre « par portion ».
+4. **Composants** (Five Guys, O'Tacos) : `kind = component` est confirmé. Le composeur V2 n'est possible que pour Five Guys (grammages connus).
+5. **2 enseignes sur 8 en saisie manuelle** (McDo, KFC) : l'outil `nutri import-manual <slug> fichier.csv` (CSV validé par les mêmes règles qualité) entre dans la phase 4.
+6. **4 enseignes ont des CGU restrictives** (BK, Quick, Domino's, Five Guys) : les demandes d'autorisation partent **avant la publication publique** de l'app (fin de phase 3), pas après.
 
 ---
 
@@ -123,7 +207,7 @@ Ceci est une **spécification d'interface, pas du code.**
 
 ### 4.2 Composants partagés
 
-- **`PoliteHttpClient`** : il lit et met en cache `robots.txt` (via `urllib.robotparser`) et refuse toute URL interdite ou hors `allowed_hosts`. Il impose un délai minimum par domaine (3 s par défaut) avec **concurrence = 1**, et envoie un UA identifiable (voir §9). Il gère les retries avec backoff exponentiel sur 429/5xx, respecte `Retry-After`, et utilise un cache conditionnel (`ETag` / `If-Modified-Since`). **Il ne fait aucune rotation d'IP ou d'UA.** Sur un challenge anti-bot (403 Cloudflare, page DataDome…), il lève `BlockedError` : le run passe en statut `blocked`, sans nouvel essai.
+- **`PoliteHttpClient`** : il lit et met en cache `robots.txt` (via `urllib.robotparser`) et refuse toute URL interdite ou hors `allowed_hosts`. Il impose un délai minimum par domaine (3 s par défaut, ou le `Crawl-delay` du robots.txt s'il est plus long, par exemple 10 s chez Five Guys) avec **concurrence = 1**, et envoie un UA identifiable (voir §9). Il gère les retries avec backoff exponentiel sur 429/5xx, respecte `Retry-After`, et utilise un cache conditionnel (`ETag` / `If-Modified-Since`). **Il ne fait aucune rotation d'IP ou d'UA.** Sur un challenge anti-bot (403 Cloudflare, page DataDome…), il lève `BlockedError` : le run passe en statut `blocked`, sans nouvel essai.
 - **Registre** : un décorateur `@register` plus l'auto-découverte du package `brands/`. Le pipeline crée ou met à jour la ligne `brands` à partir des attributs de classe. **Aucune autre modification n'est nécessaire pour ajouter une enseigne.**
 - **`PlaywrightFetcher`** : même politique que le client HTTP (délais, robots.txt, UA). Il bloque images, polices et trackers, et intercepte les réponses XHR JSON plutôt que de lire le DOM quand c'est possible.
 - **`PdfTableExtractor`** : enveloppe pdfplumber avec des réglages de table par enseigne et une détection de l'en-tête de colonnes par mots-clés (`kcal`, `protéines`, `glucides`…), pour résister aux changements de mise en page.
@@ -163,7 +247,8 @@ erDiagram
     text name
     text website
     text source_kind
-    text legal_status "go | manual_only | no_go"
+    text legal_status "go | go_reserve | manual_only | no_go"
+    text[] published_fields "champs publiés par l'enseigne"
     text source_note
     bool is_active
   }
@@ -309,7 +394,7 @@ On applique la première règle qui donne un résultat :
 
 | Règle | Seuil | Sévérité |
 |---|---|---|
-| Champs requis : kcal, protéines, glucides, lipides | absent | error → produit non publié |
+| Champs requis = `published_fields` de l'enseigne (par défaut kcal, P, G, L ; kcal seuls pour Subway) | absent | error → produit non publié |
 | Champs secondaires (sucres, AGS, sel) | absent | info |
 | Bornes physiques | valeur < 0 ; P+G+L > 100 g pour 100 g ; kcal/100 g > 900 | error |
 | Bornes de vraisemblance par portion | kcal > 2500 ; sel > 10 g | warn |
@@ -390,7 +475,20 @@ Un run `suspect` peut être **forcé manuellement** (`nutri publish --run <id>`)
 
 ### 9.6 Matrice go/no-go (remplie à partir de la §3, mise à jour avant chaque scraper)
 
-<!-- MATRICE : remplie après vérification -->
+Statuts : **go** = scraping autorisé par robots.txt, aucune clause contraire trouvée · **go_reserve** = robots.txt OK mais clause CGU restrictive : collecte possible en dev, **publication publique conditionnée** à un avis juridique ou à une autorisation · **manual_only** = pas d'accès automatisé possible, saisie manuelle depuis un document public · **no_go** = enseigne non couverte.
+
+| Enseigne | robots.txt | CGU / clause | Anti-bot | Statut | Action avant publication |
+|---|---|---|---|---|---|
+| Burger King | ✅ autorise `/produit/` | ⚠️ reproduction du site interdite | Akamai (pas de challenge) | **go_reserve** | Demande d'autorisation + avis juridique |
+| Quick | ✅ autorise `/produits`, `/api/*` | ⚠️ utilisation « à toute autre fin » interdite | aucun | **go_reserve** | Demande d'autorisation + avis juridique |
+| Domino's | ✅ tout autorisé | ⚠️ collecte et reproduction interdites, « notamment à des fins commerciales » | Akamai (www OK) | **go_reserve** | Demande d'autorisation + avis juridique |
+| Five Guys | ✅ tout autorisé, `Crawl-delay: 10` | ⛔ reproduction sur un autre site **sans autorisation écrite** interdite | Cloudflare (RAS) | **go_reserve (fort)** | **Autorisation écrite obligatoire** |
+| O'Tacos | ✅ `Allow: /`, `use=reference`, `ai-train=no` | aucune clause trouvée | Cloudflare (RAS) | **go** | Citer la source ; demander les grammages |
+| Subway | ✅ `Allow: /` | aucune CGU trouvée | aucun | **go** | Citer la source |
+| McDonald's | ❌ illisible (403 DataDome) | non lisibles | DataDome | **manual_only** | Saisie depuis la brochure officielle ; demande de données |
+| KFC | ⚠️ archive seulement | non lues | Akamai (timeouts) | **manual_only** | Saisie manuelle ; demande de données |
+
+Cette matrice est copiée dans `docs/legal-matrix.md` en phase 0, puis **revérifiée avant chaque scraper** et tous les 6 mois. Une clause CGU peut changer.
 
 ---
 
@@ -407,7 +505,7 @@ Chaque phase se termine par une **démo + ta validation** avant de passer à la 
 
 ### Phase 1 — 2 scrapers + pipeline (≈ 4–6 j)
 - `core` : `PoliteHttpClient`, `BaseScraper`, registre, helpers de normalisation, règles qualité, loader SCD2, archivage des snapshots, CLI `nutri`.
-- **2 scrapers de types de source différents** (choisis en §3) pour valider l'abstraction.
+- **2 scrapers de types de source différents** : **Burger King** (HTML + JSON-LD) et **Quick** (PDF), pour valider l'abstraction (§3.3). Les données restent en base locale ou privée : rien n'est publié avant la levée des réserves de la matrice §9.6.
 - Fixtures enregistrées et tests (§11.2).
 - ✅ **Critères** :
   - `nutri scrape <a>` et `nutri scrape <b>` remplissent la DB ;
@@ -515,7 +613,9 @@ nutrifast/
 | **Live / canari** | Vrai `fetch` sur le site, une fois par semaine, **hors CI des PR** | `pytest -m live` dans `scrape-weekly.yml` | ✅ |
 
 - **Fixtures** : une fixture est créée par `nutri record`, rangée par date, et **jamais modifiée à la main**. Pour un cas limite, on crée une fixture `synthetic_*.html`. On garde l'ancienne fixture quand le site change : les deux versions du parseur restent testées tant que c'est utile.
-- Les PDF de fixture restent dans le repo (quelques Mo). Si le repo devient public, il faudra vérifier qu'on peut les redistribuer ; sinon, on les met dans Git LFS privé ou on les remplace par des extraits.
+- **Le repo est public** : on ne redistribue pas les pages et PDF des enseignes.
+  - Les fixtures brutes vont dans un dépôt **privé** `nutrifast-fixtures`, monté en sous-module. La CI y accède par un token en secret.
+  - Le repo public contient seulement des fixtures **synthétiques réduites**, quelques lignes réécrites à la main avec la même structure, pour que les tests tournent chez n'importe quel contributeur.
 
 ### 11.3 Risques et parades
 
@@ -525,9 +625,9 @@ nutrifast/
 | R2 | Anti-bot (Akamai, Cloudflare…) qui bloque les IP de GitHub Actions | Moyenne | Haut | Statut `blocked` = refus → plan B (§9.5). **Pas** de proxy ni de contournement. Lancer depuis un VPS n'est acceptable que si le blocage n'est clairement pas dirigé contre nous — décision au cas par cas, avec toi |
 | R3 | CGU interdisant l'extraction, ou mise en demeure | Moyenne | Haut | Matrice go/no-go avant de coder, procédure de retrait sous 48 h, partenariat |
 | R4 | Valeurs fausses affichées (erreur de parse ou de source) | Moyenne | Haut | Règles Atwater et bornes, variation > 25 % → revue, bouton « signaler », avertissement, source + date |
-| R5 | Produits à composer (Subway, O'Tacos, Five Guys) mal modélisés | Haute | Moyen | `kind = component` dès le schéma ; composer en V2 ; au MVP, seulement les produits « recettes » publiés |
+| R5 | Produits à composer (O'Tacos, Five Guys) mal modélisés | Haute | Moyen | `kind = component` dès le schéma ; composeur V2 pour Five Guys seulement (grammages connus) ; O'Tacos : composants pour 100 g, aucun tacos fini inventé |
 | R6 | Mise en page PDF qui change, ou PDF scanné | Moyenne | Moyen | Détection d'en-tête par mots-clés, contrôle du nombre de colonnes, plan B saisie manuelle |
-| R7 | Enseigne qui ne publie aucune valeur nutritionnelle (seulement les allergènes) | Moyenne | Moyen | Marquer « non disponible » ; demande à l'enseigne ; aucune estimation inventée |
+| R7 | Données partielles ou inaccessibles (Subway = kcal seuls ; McDo et KFC bloqués) | **Avérée** | Moyen | `published_fields` par enseigne + avertissement « valeurs partielles » ; saisie manuelle (`nutri import-manual`) ; demande à l'enseigne ; aucune estimation inventée, aucun agrégateur tiers |
 | R8 | Différences régionales ou produits éphémères | Moyenne | Faible | `last_seen_at`, `is_available`, règle des 2 runs ; on ne garde que les données France |
 | R9 | Offre gratuite Supabase : projet mis en pause après 7 j d'inactivité, quotas | Moyenne | Moyen | Le cron hebdo écrit en base (activité) ; ping de l'API ; plan payant si traction |
 | R10 | Rejet sur les stores (contenu santé, marques) | Faible | Moyen | Pas d'allégations, pas de logos, sources citées, mention de non-affiliation |
@@ -543,6 +643,7 @@ Ces points sont à trancher avant ou pendant la phase 0 :
 2. **Modèle économique** : gratuit sans pub, avec pub, ou freemium ? Cela change l'analyse du risque juridique (§9.2) et l'intérêt d'un partenariat.
 3. **Hébergement de l'API** : ton VPS existant, Fly.io, Render ou Railway ?
 4. **Comptes** : as-tu déjà Supabase, Expo/EAS, Apple Developer (99 $/an) et Google Play (25 $) ? Le web seul suffit pour le MVP si tu veux reporter les stores.
-5. **Repo GitHub public ou privé ?** Les minutes Actions sont illimitées en public. En privé, l'offre gratuite suffit pour un cron hebdo. Les fixtures PDF posent question si le repo est public.
+5. ~~Repo GitHub public ou privé ?~~ → **Public** (hugobertagna/nutrifast). Les fixtures brutes iront dans un dépôt privé (§11.2).
+8. **Demandes d'autorisation** (BK, Quick, Domino's, Five Guys, McDo, KFC) : depuis quelle adresse et sous quel nom ? Je peux rédiger l'e-mail type, mais c'est toi qui l'envoies.
 6. **Langue** : app en français uniquement au MVP ?
 7. **Seuil « riche en protéines »** : par portion (≥ 25 g), en % de l'énergie (≥ 20 %), ou les deux ?
