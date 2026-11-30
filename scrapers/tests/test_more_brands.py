@@ -1,6 +1,7 @@
 """Parsers of the brands added for the "top 50" (synthetic inputs, no network)."""
 
 import json
+from datetime import UTC, datetime
 
 from nutrifast_core.models import NutritionField
 from nutrifast_scrapers.brands import (
@@ -20,6 +21,7 @@ def test_labels_map_french_and_english() -> None:
     assert field_for("of which SFA") is NutritionField.SAT_FAT_G
     assert field_for("Dont sucres") is NutritionField.SUGARS_G
     assert field_for("Matière grasses") is NutritionField.FAT_G
+    assert field_for("Fats") is NutritionField.FAT_G
     assert field_for("Energy (kJ)") is NutritionField.ENERGY_KJ
     assert field_for("Valeurs énergétiques") is NutritionField.ENERGY_KCAL
     assert field_for("Sodium") is None
@@ -130,3 +132,29 @@ def test_pret_product_next_data() -> None:
 def test_otacos_title_case() -> None:
     assert otacos.title_case("SAUCE FROMAGE BLANC & HERBES") == "Sauce fromage blanc & herbes"
     assert otacos.title_case("TORTILLA 30 CM") == "Tortilla 30 cm"
+
+
+def test_get_all_skips_missing_pages() -> None:
+    from typing import Any, cast
+
+    import pytest
+
+    from nutrifast_scrapers.base import get_scraper
+    from nutrifast_scrapers.http import BlockedError, NotFoundError, PoliteHttpClient, RawDocument
+
+    class Stub:
+        def get(self, url: str, *, allowed_hosts: Any) -> RawDocument:
+            if url.endswith("gone"):
+                raise NotFoundError(url)
+            if url.endswith("blocked"):
+                raise BlockedError(url)
+            return RawDocument(
+                url=url, status=200, content_type="text/html", content=b"", fetched_at=datetime.now(UTC)
+            )
+
+    scraper = get_scraper("paul")
+    client = cast(PoliteHttpClient, Stub())
+    docs = scraper.get_all(client, ["https://www.paul.fr/a", "https://www.paul.fr/gone"])
+    assert [d.url for d in docs] == ["https://www.paul.fr/a"]
+    with pytest.raises(BlockedError):
+        scraper.get_all(client, ["https://www.paul.fr/blocked"])

@@ -107,13 +107,13 @@ class PretAMangerScraper(BaseScraper):
         home = self.get(client, HOME_URL)
         docs = [home]
         paths: dict[str, str] = {}
-        for slug in category_slugs(home.text):
-            page = self.get(client, f"{HOME_URL}/products/categories/{slug}")
+        for page in self.get_all(
+            client, (f"{HOME_URL}/products/categories/{slug}" for slug in category_slugs(home.text))
+        ):
             docs.append(page)
             for path in product_paths(page.text):
-                paths.setdefault(path, slug)
-        for path in paths:
-            docs.append(self.get(client, BASE_URL + path))
+                paths.setdefault(path, page.url)
+        docs.extend(self.get_all(client, (BASE_URL + path for path in paths)))
         return docs
 
     def parse(self, docs: Sequence[RawDocument]) -> list[RawProduct]:

@@ -47,6 +47,10 @@ class DisallowedError(FetchError):
     """The URL is forbidden by robots.txt or outside the scraper's allowed hosts."""
 
 
+class NotFoundError(FetchError):
+    """The page does not exist (HTTP 404 or 410), e.g. a stale sitemap or menu link."""
+
+
 class BlockedError(FetchError):
     """The site refused the request (403 or anti-bot challenge). Never retried."""
 
@@ -219,6 +223,8 @@ class PoliteHttpClient:
         response = self._send(url, delay=self.crawl_delay(url))
         if _looks_like_challenge(response):
             raise BlockedError(f"blocked on {url} (HTTP {response.status_code})")
+        if response.status_code in (404, 410):
+            raise NotFoundError(f"HTTP {response.status_code} on {url}")
         if response.status_code >= 400:
             raise FetchError(f"HTTP {response.status_code} on {url}")
         log.info("GET %s -> %s (%d bytes)", url, response.status_code, len(response.content))

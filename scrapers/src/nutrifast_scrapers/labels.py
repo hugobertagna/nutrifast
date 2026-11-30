@@ -18,7 +18,7 @@ _RULES: list[tuple[re.Pattern[str], NutritionField | None]] = [
         (r"\bprot", NutritionField.PROTEIN_G),
         (r"\bsel\b|\bsalt\b", NutritionField.SALT_G),
         (r"\bglucides?\b|\bcarb", NutritionField.CARBS_G),
-        (r"\bgrass|\blipides?\b|\bfat\b", NutritionField.FAT_G),
+        (r"\bgrass|\blipides?\b|\bfats?\b", NutritionField.FAT_G),
         (r"\bkj\b|kilojoule", NutritionField.ENERGY_KJ),
         (r"\bkcal\b|\bcalor|\benerg", NutritionField.ENERGY_KCAL),
     ]

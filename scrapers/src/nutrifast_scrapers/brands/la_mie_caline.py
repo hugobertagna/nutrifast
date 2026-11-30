@@ -105,7 +105,7 @@ class LaMieCalineScraper(BaseScraper):
     def fetch(self, client: PoliteHttpClient) -> list[RawDocument]:
         """Fetch the product sitemap, then every product page."""
         sitemap = self.get(client, SITEMAP_URL)
-        return [sitemap, *(self.get(client, url) for url in product_urls(sitemap.text))]
+        return [sitemap, *self.get_all(client, product_urls(sitemap.text))]
 
     def parse(self, docs: Sequence[RawDocument]) -> list[RawProduct]:
         """Keep pages that publish a nutrition table."""

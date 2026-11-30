@@ -26,6 +26,25 @@ Ce statut est stocké dans `brands.legal_status`, voir `supabase/seed.sql`.
 | Subway | ✅ `Allow: /` | aucune CGU trouvée | aucun | `go` | Citer la source |
 | McDonald's | ❌ illisible (403 DataDome) ; ✅ CDN `eu-assets.contentstack.com` autorisé | non lisibles | DataDome (site) | `manual_only` | Site jamais collecté ; brochure officielle téléchargée depuis le CDN (une fois par édition) ; demande de données |
 | KFC | ⚠️ copie archivée seulement | non lues | Akamai, délais dépassés | `manual_only` | Valeurs **non publiées en ligne** (vérifié dans un navigateur le 30/11/2026) : demande de données |
+| Cojean | ✅ PDF sur `minio.cojean.fr` (pas de robots.txt : aucune règle) | ⚠️ reproduction du contenu interdite (CGV) | aucun | `go_reserve` | Demande d'autorisation |
+| Paul | ✅ seules les URL avec paramètres sont interdites | ⚠️ reproduction hors usage personnel interdite (CGU) | aucun | `go_reserve` | Demande d'autorisation |
+| La Mie Câline | ✅ autorise `/produits/` | ⛔ reproduction interdite **sans accord écrit** | Cloudflare, rien de bloquant | `go_reserve` (fort) | **Autorisation écrite obligatoire** |
+| Pomme de Pain | ✅ autorise `/produit/` | ⚠️ reproduction interdite (mentions légales) | aucun | `go_reserve` | Demande d'autorisation |
+| Prêt A Manger | ✅ n'interdit que `/en-GB/pret-delivers` | aucune clause de reproduction trouvée | aucun | `go` | Citer la source |
+| Sushi Daily | ✅ agents génériques autorisés (robots d'entraînement IA bloqués) | ⚠️ copie du site interdite (CGU art. 5.2) | aucun | `go_reserve` | Demande d'autorisation |
+| Pokawa | ✅ autorise `/notre-carte/` | ⛔ reproduction interdite **sans accord écrit** | aucun | `go_reserve` (fort) | **Autorisation écrite obligatoire** |
+
+### Enseignes connues sans données exploitables
+
+Ces enseignes figurent dans la base (statut `manual_only`, aucun scraper) et sont listées dans l'app sous « Sans valeurs disponibles » :
+
+| Raison | Enseignes |
+|---|---|
+| Valeurs non publiées en ligne (vérifié le 30/11/2026) | Brioche Dorée, Marie Blachère, Feuillette, Ange, Bagelstein, Big Fernand, B Chef, Black & White Burger, Jour, Columbus Café, French Coffee Shop, Sushi Shop, Côté Sushi, Pitaya, Speed Rabbit Pizza, Pizza Cosy, Basilic & Co, Chamas Tacos, Tacos Avenue, Fresh Burritos, Mezzo di Pasta, Popeyes, Chipotle, Krispy Kreme |
+| CGU interdisant les robots | Starbucks |
+| Données présentes mais chargées en JavaScript (navigateur automatisé requis, non fait) | Del Arte |
+| Kcal seulement, ou données à confirmer pour la France | Pizza Hut, Boulangerie Louise, Exki, Class'Croûte, Subway |
+| Fermées ou absentes de France (non ajoutées) | Taco Bell, Steak 'n Shake, Planet Sushi, Pizza Sprint, Nabab Kebab |
 
 ## Règles qui s'appliquent à toutes les enseignes
 
@@ -39,6 +58,7 @@ Ce statut est stocké dans `brands.legal_status`, voir `supabase/seed.sql`.
 
 | Date | Enseigne | Changement constaté |
 |---|---|---|
+| 2026-11-30 | top 50 | Revue des enseignes françaises connues : 9 modules ajoutés, 30 enseignes sans données listées |
 | 2026-11-30 | Domino's | Le sitemap répond 403 à NutriFastBot : run `blocked`, aucune nouvelle tentative |
 | 2026-11-30 | KFC | Site consulté dans un navigateur : aucune valeur nutritionnelle affichée (fiches et page allergènes) |
 | 2026-11-30 | McDonald's | Brochure 2025 téléchargée depuis le CDN (robots.txt du CDN : autorisé) |

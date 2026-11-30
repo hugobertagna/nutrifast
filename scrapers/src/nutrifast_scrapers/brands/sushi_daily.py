@@ -87,7 +87,7 @@ class SushiDailyScraper(BaseScraper):
     def fetch(self, client: PoliteHttpClient) -> list[RawDocument]:
         """Fetch the menu, then every page it links to."""
         menu = self.get(client, MENU_URL)
-        return [menu, *(self.get(client, BASE_URL + path) for path in menu_links(menu.text))]
+        return [menu, *self.get_all(client, (BASE_URL + path for path in menu_links(menu.text)))]
 
     def parse(self, docs: Sequence[RawDocument]) -> list[RawProduct]:
         """Keep the product pages (those with nutrition facts)."""

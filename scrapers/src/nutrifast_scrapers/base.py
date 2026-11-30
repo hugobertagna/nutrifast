@@ -7,9 +7,10 @@ Adding a brand means adding one module in ``nutrifast_scrapers.brands`` that def
 from __future__ import annotations
 
 import importlib
+import logging
 import pkgutil
 from abc import ABC, abstractmethod
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, ClassVar
 
 from nutrifast_core.models import (
@@ -19,7 +20,7 @@ from nutrifast_core.models import (
     NutritionField,
     SourceKind,
 )
-from nutrifast_scrapers.http import DEFAULT_MIN_DELAY_S, PoliteHttpClient, RawDocument
+from nutrifast_scrapers.http import DEFAULT_MIN_DELAY_S, NotFoundError, PoliteHttpClient, RawDocument
 
 RawProduct = Mapping[str, Any]
 """Brand-specific, loosely typed record produced by ``parse()``."""
@@ -64,6 +65,22 @@ class BaseScraper(ABC):
         """Fetch ``url`` restricted to this scraper's allowed hosts."""
         return client.get(url, allowed_hosts=self.allowed_hosts)
 
+    def get_all(self, client: PoliteHttpClient, urls: Iterable[str]) -> list[RawDocument]:
+        """Fetch listed pages, skipping the ones that no longer exist (404/410).
+
+        Sitemaps and menus often keep links to removed products; one dead link must not fail
+        the run. Blocks and other errors still propagate.
+        """
+        docs: list[RawDocument] = []
+        for url in urls:
+            try:
+                docs.append(self.get(client, url))
+            except NotFoundError:
+                log.warning("skipping missing page %s", url)
+        return docs
+
+
+log = logging.getLogger(__name__)
 
 _REGISTRY: dict[str, type[BaseScraper]] = {}
 
