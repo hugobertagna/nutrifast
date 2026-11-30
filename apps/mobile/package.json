@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "cross-env": "^10.1.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
@@ -35,7 +36,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "gen:api": "npx --yes openapi-typescript@7.13.0 ../../services/api/openapi.json -o src/api/schema.d.ts"
+    "gen:api": "npx --yes openapi-typescript@7.13.0 ../../services/api/openapi.json -o src/api/schema.d.ts",
+    "build:pages": "cross-env EXPO_PUBLIC_DATA_SOURCE=static EXPO_BASE_PATH=/nutrifast expo export --platform web && node scripts/spa-fallback.js"
   },
   "private": true
 }

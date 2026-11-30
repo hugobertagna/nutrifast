@@ -126,6 +126,20 @@ Variables d'environnement :
 
 L'app affiche les photos hébergées par l'enseigne, par lien direct : rien n'est copié chez nous. La colonne `products.image_url` n'accepte que des URL `https`. Couverture actuelle : Burger King (108/108). Quick et McDonald's n'ont pas d'image ; une icône de catégorie s'affiche à la place. Les photos appartiennent aux enseignes : **`NUTRIFAST_SHOW_IMAGES=false` est obligatoire sur un déploiement public** tant qu'elles n'ont pas donné leur accord.
 
+## Site en ligne
+
+**https://hugobertagna.github.io/nutrifast/** : version statique, sans serveur, hébergée sur GitHub Pages (branche `gh-pages`).
+
+- Les données sont exportées en JSON avec le site. La recherche, les filtres et les tris tournent dans le navigateur, avec les mêmes règles que l'API (`apps/mobile/src/api/static.ts`).
+- Les photos des enseignes ne sont pas publiées : l'export est fait sans images.
+- Mise à jour : relancer les scrapers, puis l'export et le build, puis pousser `dist/` sur la branche `gh-pages`.
+
+```bash
+uv run nutri scrape burger-king quick
+uv run python -m nutrifast_api.export_static --out apps/mobile/public/data
+cd apps/mobile && npm run build:pages   # dist/ servi sous /nutrifast, 404.html = fallback SPA
+```
+
 ## Intégration continue
 
 `.github/workflows/ci.yml`, sur chaque PR et sur `main` :
@@ -145,6 +159,6 @@ Le projet respecte le robots.txt et les CGU de chaque site, limite son débit, s
 | 0 | Repo, CI, base de données | fait |
 | 1 | Scrapers Burger King + Quick, pipeline, base remplie | fait |
 | 2 | API | fait (déploiement en attente du choix d'hébergeur) |
-| 3 | App MVP (web) | fait, en validation |
+| 3 | App MVP (web) | fait, en ligne sur GitHub Pages (statique, sans photos) |
 | 4 | Toutes les enseignes, cron hebdo, monitoring | — |
 | 5 | Fonctionnalités V2 | — |

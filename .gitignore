@@ -37,3 +37,7 @@ Thumbs.db
 
 # Raw brand documents recorded by `nutri record` (not redistributed: public repo)
 scrapers/tests/fixtures/*/recorded/
+
+# Static data export (published with the web build, not committed)
+apps/mobile/public/data/
+apps/mobile/dist/
