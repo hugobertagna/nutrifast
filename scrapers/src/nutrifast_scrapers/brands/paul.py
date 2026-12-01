@@ -25,7 +25,7 @@ from nutrifast_core.models import (
 )
 from nutrifast_core.normalize.categories import categorize
 from nutrifast_core.normalize.names import clean_name, normalize_for_match
-from nutrifast_core.normalize.nutrition import build_values
+from nutrifast_core.normalize.nutrition import build_values, implied_portion_g, plausible_serving
 from nutrifast_core.normalize.variants import split_variant
 from nutrifast_scrapers.base import BaseScraper, ParseError, RawProduct, register
 from nutrifast_scrapers.grouping import Item, group_items
@@ -153,9 +153,12 @@ class PaulScraper(BaseScraper):
                 serving = build_values(
                     Basis.PER_SERVING, {NutritionField(k): v for k, v in record["per_serving"].items()}
                 )
-                nutrition.insert(0, serving)
-                if serving.energy_kcal and hundred.energy_kcal and hundred.energy_kcal >= 20:
-                    serving_g = float(round(100 * serving.energy_kcal / hundred.energy_kcal))
+                # A broken portion column (0 kcal chocolate bar, 4 kcal tray of rolls) is dropped;
+                # the per-100 g values stay.
+                if plausible_serving(serving, hundred):
+                    nutrition.insert(0, serving)
+                    portion = implied_portion_g(serving, hundred)
+                    serving_g = float(round(portion)) if portion else None
             name = clean_name(record["name"])
             items.append(
                 Item(

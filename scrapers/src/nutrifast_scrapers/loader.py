@@ -269,6 +269,17 @@ class Loader:
                 variant_id = row["id"]
                 for values in variant.nutrition:
                     self._write_values(variant_id, run_id, product.source_url, values, counts)
+                # A basis the source no longer publishes (or that is now rejected) must not stay
+                # current: close it, keeping it in the history.
+                closed = conn.execute(
+                    """
+                    update public.nutrition_facts set valid_to = now()
+                    where variant_id = %s and valid_to is null and basis <> all(%s)
+                    returning id
+                    """,
+                    (variant_id, [v.basis.value for v in variant.nutrition]),
+                ).fetchall()
+                counts.n_changed += len(closed)
 
         disappeared = conn.execute(
             """

@@ -59,3 +59,23 @@ def build_values(
             flag("derived", NutritionField.SALT_G.value)
 
     return NutritionValues(basis=basis, flags=flags, **values)
+
+
+MIN_PLAUSIBLE_PORTION_G = 10.0
+
+
+def implied_portion_g(serving: NutritionValues, per_100g: NutritionValues) -> float | None:
+    """Portion weight implied by the energy of both columns, or ``None`` if it cannot be told.
+
+    Only computed for foods with at least 50 kcal / 100 g: below that (water, diet drinks) the
+    ratio says nothing.
+    """
+    if per_100g.energy_kcal is None or per_100g.energy_kcal < 50 or serving.energy_kcal is None:
+        return None
+    return 100 * serving.energy_kcal / per_100g.energy_kcal
+
+
+def plausible_serving(serving: NutritionValues, per_100g: NutritionValues) -> bool:
+    """Tell whether a per-portion column is usable (a 45 g chocolate bar at 0 kcal is not)."""
+    portion = implied_portion_g(serving, per_100g)
+    return portion is None or portion >= MIN_PLAUSIBLE_PORTION_G

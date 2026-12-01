@@ -120,3 +120,17 @@ def test_build_values_keeps_both_energies() -> None:
         Basis.PER_SERVING, {NutritionField.ENERGY_KCAL: "859", NutritionField.ENERGY_KJ: "3 590"}
     )
     assert (values.energy_kcal, values.energy_kj, values.flags) == (859, 3590, {})
+
+
+def test_plausible_serving() -> None:
+    from nutrifast_core.models import Basis, NutritionField
+    from nutrifast_core.normalize.nutrition import build_values, implied_portion_g, plausible_serving
+
+    hundred = build_values(Basis.PER_100G, {NutritionField.ENERGY_KCAL: "500"})
+    bar = build_values(Basis.PER_SERVING, {NutritionField.ENERGY_KCAL: "225"})
+    broken = build_values(Basis.PER_SERVING, {NutritionField.ENERGY_KCAL: "0"})
+    assert implied_portion_g(bar, hundred) == 45
+    assert plausible_serving(bar, hundred)
+    assert not plausible_serving(broken, hundred)
+    water = build_values(Basis.PER_100G, {NutritionField.ENERGY_KCAL: "0"})
+    assert plausible_serving(broken, water)

@@ -132,3 +132,21 @@ def test_product_unavailable_after_two_missed_runs(loader: Loader) -> None:
             (DbScraper.slug,),
         ).fetchone()
     assert row is not None and (row["is_available"], row["missed_runs"]) == (False, 2)
+
+
+def test_basis_no_longer_published_is_closed(loader: Loader) -> None:
+    def with_bases(bases: list[Basis]) -> NormalizedProduct:
+        base = product("both")
+        nutrition = [
+            NutritionValues(basis=b, energy_kcal=250, protein_g=10, carbs_g=30, fat_g=10) for b in bases
+        ]
+        variant = base.variants[0].model_copy(update={"nutrition": nutrition})
+        return base.model_copy(update={"variants": [variant]})
+
+    catalog = [product(f"p{i}") for i in range(9)]
+    run(loader, [with_bases([Basis.PER_SERVING, Basis.PER_100G]), *catalog])
+    second = run(loader, [with_bases([Basis.PER_100G]), *catalog])
+    assert second.status is RunStatus.SUCCESS
+    assert second.counts.n_changed == 1
+    rows = facts(loader, "both")
+    assert len(rows) == 2 and sum(r["valid_to"] is None for r in rows) == 1
